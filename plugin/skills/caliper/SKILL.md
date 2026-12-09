@@ -7,7 +7,7 @@ description: "How to work in a repo that uses caliper (a `.caliper.toml` at its 
 
 caliper is a repo's own tooling: every change starts from an issue on the repo's GitHub Project and lands through a reviewed PR, commits are Conventional Commits, a release is cut from their titles, and a Python gate (ruff, ty, pytest, coverage) runs the same way locally and in CI. A repo that uses it has `.caliper.toml` at its root, and its rules in `agent-contracts/`: read them, as the repo's `CLAUDE.md` imports them, before you act.
 
-`caliper` runs the release the repo pins in `.caliper.toml`. When a session starts, the plugin checks what caliper needs (uv, git, gh and its login, and in a caliper repo the token's project scope, the hooks path and Claude Code's version) and shows a note only when something is missing; help the user fix it first. Every command prints one JSON object: `{"ok": true, ...}`, or a refusal with `error`, `message` and a `hint` that says what to do instead. Follow the hint. `caliper` with no arguments lists the commands.
+`caliper` runs the release the repo pins in `.caliper.toml`. When a session starts, the plugin checks what caliper needs (uv, git, gh and its login, and in a caliper repo the token's project scope, the hooks path and a caliper at another version) and shows a note only when something is missing; help the user fix it first. Every command prints one JSON object: `{"ok": true, ...}`, or a refusal with `error`, `message` and a `hint` that says what to do instead. Follow the hint. `caliper` with no arguments lists the commands.
 
 ## The issue flow
 

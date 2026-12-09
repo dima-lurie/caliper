@@ -38,7 +38,7 @@ Paste these into Claude Code:
 
 - Runs on macOS and Linux, and needs [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. Windows is not supported.
 - The plugin puts `caliper` on the agent's PATH, running the release the repo pins in `.caliper.toml` (the latest, before the first setup), and adds a skill, `/caliper:caliper`, that tells the agent how to work with it.
-- At the start of each session, the plugin checks what caliper needs (uv, git and its identity, gh and its login, and in a caliper repo the gh token's `project` scope, git's hooks path, a `caliper` that shadows the plugin's, and Claude Code's version) and shows a note only when something is missing.
+- At the start of each session, the plugin checks what caliper needs (uv, git and its identity, gh and its login, and in a caliper repo the gh token's `project` scope, git's hooks path, and a `caliper` ahead of the plugin's at another version) and shows a note only when something is missing.
 - Without Claude Code, run a release with uv: `uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper`, or install it as a tool with `uv tool install`. Not both a tool and the plugin: the tool comes first on the PATH, and then a repo pinned to another version refuses to run.
 
 ## Start a repo
