@@ -1,4 +1,4 @@
-<!-- caliper 0.3.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line. -->
+<!-- caliper 0.4.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line. -->
 # Contract: agent ↔ user
 
 The working agreements between the agent and the user, and the conventions of any code it writes (C7), which no check enforces. Each rule: claim, why, and how it is enforced. Beside them, a message that explains, weighs options or asks for a decision opens with a short plain-language summary, before the detail.
