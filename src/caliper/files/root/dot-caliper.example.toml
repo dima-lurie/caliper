@@ -1,0 +1,34 @@
+# An example .caliper.toml: every table and key caliper reads, each with what it means and what to write.
+# Copy it to .caliper.toml at the root of a repo and fill it in. caliper refuses a table or key it does not know, a
+# missing key, and a value of the wrong kind, and names the key it refuses (agent-contracts/core.md E2).
+
+# The release of caliper the repo runs on. caliper repo setup writes it; every other command refuses to run as
+# another version. Leave the table out to run any version.
+[caliper]
+version = "0.1.0"
+
+# The facts several pieces of the tooling read.
+[repo]
+# The GitHub user account the GitHub Project (the board of E3) belongs to.
+owner = "octocat"
+# The number of that Project, as its URL shows it: github.com/users/octocat/projects/7.
+project = 7
+
+# What the repo releases: read by caliper commit check, caliper pr check (E7) and caliper release (E8).
+[release]
+# The project's name. Tags are <name>--v<version> (example--v1.2.0); GitHub releases are titled "<name> <version>".
+# Letters, digits and inner `.`, `_` or `-`.
+name = "example"
+# The project: the folders or files, from the repo's root, that ship. A `feat` or `fix` PR must change one of
+# them, and a release needs a change in one of them since the last. Everything else is the repo's tooling.
+paths = ["src", "pyproject.toml"]
+# Where the version lives: a JSON or TOML file, from the repo's root, and the key that holds the version, with dots
+# for a key inside tables. Only a release PR changes it. The release workflow (.github/workflows/release.yml) runs
+# on a change to this file, so its path filter names the file too.
+version = { file = "pyproject.toml", key = "project.version" }
+
+# The Python gate's own settings: read by caliper gate unset for .githooks/pytest (agent-contracts/gate.md C4).
+[gate]
+# Environment variables of the repo's own that the tests must not see, cleared before them, such as one that turns
+# on a test meant to run by hand only. Each is a plain name: letters, digits and `_`. An empty list clears none.
+unset = ["EXAMPLE_LIVE"]

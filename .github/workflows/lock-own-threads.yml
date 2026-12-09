@@ -1,0 +1,34 @@
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# Locks each issue and pull request that the repo's own people open, and each pull request Dependabot opens, so only collaborators comment on them.
+# An outsider's issue, a Proposal (CONTRIBUTING.md, issue dima-lurie/blueprint#136) or a Bug report (dima-lurie/blueprint#286), stays open to its thread. GitHub has no setting
+# that limits comments alone; a locked conversation takes comments from collaborators only.
+# Threads opened before this workflow are locked once, at the visibility flip (dima-lurie/blueprint#140).
+name: Lock own threads
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened]
+
+# Each job holds its own permissions (Scorecard's Token-Permissions, dima-lurie/blueprint#262).
+permissions: {}
+
+jobs:
+  lock:
+    # Dependabot's PRs too, whatever author association GitHub gives the bot: only collaborators comment there either.
+    if: >-
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association || github.event.pull_request.author_association)
+      || github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # Lock an issue or a pull request. Nothing else.
+    permissions:
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+    steps:
+      - name: lock the conversation
+        run: gh api -X PUT "repos/$GH_REPO/issues/$NUMBER/lock" --silent

@@ -1,0 +1,27 @@
+name: Proposal
+description: Something you would like the project to do. Open to anyone; the maintainer decides whether it joins the plan.
+labels: [proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the proposal. It may wait a while, or be closed with the reason.
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What you would like the project to do, in a few sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem it solves for you, or what it makes possible.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Links, examples, or how another tool does it.

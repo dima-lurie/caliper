@@ -1,0 +1,77 @@
+# The repo's tests and checks (agent-contracts/gate.md C4), required by the ruleset protect-main.
+# Runs on every PR, not only ones touching Python: a required check that never runs blocks the merge.
+# Runs on every commit to main too (issue dima-lurie/blueprint#197): protect-main does not require a PR to be up to date with main, so
+# two PRs that each pass can break main together, and this run shows it at once. It blocks no merge, but a release
+# waits for the run of its commit (release.yml, dima-lurie/blueprint#238); the README's badge shows the latest one (issue dima-lurie/blueprint#192). Linux
+# only for now: macOS is checked by the author's own use (issue dima-lurie/blueprint#197).
+# On main, the job badges writes the coverage total to the branch badges, where the README's badge reads it through
+# shields.io (issue dima-lurie/blueprint#280). It alone of this workflow may write, and only that branch: protect-main covers main alone.
+# The share of units implemented, Blueprint's own badge, is written by units.yml's badge job the same way (dima-lurie/blueprint#340).
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    outputs:
+      coverage: ${{ steps.total.outputs.coverage }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - name: install caliper @caliper.version@, the release .caliper.toml pins
+        run: uv tool install "@caliper.source@"
+      # The same files a developer runs, pre-commit as a hook and pytest by hand, so local and CI checks cannot drift
+      # (agent-contracts/gate.md C4).
+      - run: .githooks/pre-commit  # ruff format, ruff check, ty
+      - run: .githooks/pytest
+      # The total of the run above, from the data it leaves; its minimum was already applied there.
+      - id: total
+        if: github.event_name == 'push'
+        run: |
+          total=$(uv run --locked coverage report --format=total --fail-under=0)
+          echo "coverage=$total" >> "$GITHUB_OUTPUT"
+
+  # coverage.json, a shields.io endpoint file on the branch badges, written only from a passing run on main.
+  badges:
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # A badge that fails to update never makes the run fail: release.py publishes only on a run that ends success.
+    continue-on-error: true
+    # One at a time, so two runs never race each other's push; queue: max keeps every waiting job, where the default
+    # would cancel all but the newest and end their runs cancelled.
+    concurrency:
+      group: badges
+      queue: max
+    steps:
+      - name: Write coverage.json to the branch badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COVERAGE: ${{ needs.tests.outputs.coverage }}
+        run: |
+          case "$COVERAGE" in ''|*[!0-9]*) echo "No coverage total from the tests job: '$COVERAGE'"; exit 1;; esac
+          git init -q -b badges badges && cd badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # Only the tip of main writes, so a late or rerun run of an older commit cannot replace a newer number.
+          tip=$(git ls-remote "$url" refs/heads/main | cut -f1)
+          if [ "$tip" != "$GITHUB_SHA" ]; then echo "$GITHUB_SHA is not the tip of main ($tip); badge left as is."; exit 0; fi
+          # The first run finds no branch and starts it; a fetch that fails otherwise ends in a refused push.
+          if git fetch -q --depth=1 "$url" badges; then git reset -q --hard FETCH_HEAD; fi
+          # Always green: the job runs only after the tests passed, and they fail under the minimum (fail_under).
+          printf '{"schemaVersion": 1, "label": "coverage", "message": "%s%%", "color": "brightgreen"}\n' \
+            "$COVERAGE" > coverage.json
+          git add coverage.json
+          if git diff --cached --quiet; then echo "Badge unchanged: coverage $COVERAGE%."; exit 0; fi
+          git commit -q -m "ci: coverage $COVERAGE% at $GITHUB_SHA"
+          git push -q "$url" HEAD:badges

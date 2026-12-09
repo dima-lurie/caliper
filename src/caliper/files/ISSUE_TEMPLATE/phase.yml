@@ -1,0 +1,20 @@
+name: Phase
+description: A phase of the build. Its issues are its sub-issues, in the order they are built (agent-contracts/issue-forms.md I3).
+title: "Phase <n>: "
+labels: [phase]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What exists when the phase is done, in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Observable outcomes beyond every sub-issue being closed.
+      placeholder: "- Every sub-issue is closed.\n- …"
+    validations:
+      required: true

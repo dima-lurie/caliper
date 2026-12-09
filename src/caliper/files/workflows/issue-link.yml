@@ -1,0 +1,44 @@
+# The required check of agent-contracts/issues.md E1, set in the ruleset protect-main: a PR
+# comes from branch <n>-<slug>, is linked to open issue n, and is the only open PR linked to it. A PR that
+# Dependabot opened passes with no issue (E1): its author is dependabot[bot], which no person can be, it comes from
+# this repo, not a fork, and its branch is dependabot/... (github.actor is not used: it is whoever acted last).
+# pull_request_target runs this file as it is on main, so a PR cannot edit its own check.
+# It never checks out the PR; it only reads the GitHub API. A result is a snapshot;
+# issue-recheck.yml reruns it when a PR or the issue closes.
+name: Issue link
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  issue-link:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - name: branch, issue link, one open PR
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          if [[ $AUTHOR == "dependabot[bot]" && $HEAD_REPO == "$GH_REPO" && $BRANCH == dependabot/* ]]; then
+            echo "PR opened by Dependabot: no issue needed (E1)"
+            exit 0
+          fi
+          [[ $BRANCH =~ ^([0-9]+)-[a-z0-9-]+$ ]] \
+            || fail "branch $BRANCH is not <issue#>-<slug>; start work with caliper issue start"
+          n=${BASH_REMATCH[1]}
+          linked=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
+          grep -qx "$n" <<<"$linked" \
+            || fail "PR is not linked to issue #$n; add 'Closes #$n' to the body (a sidebar link needs a rerun of this check)"
+          [[ $(gh issue view "$n" --json state --jq .state) == OPEN ]] || fail "issue #$n is not open"
+          others=$(gh pr list --state open --limit 200 --json number,closingIssuesReferences --jq \
+            "[.[] | select(.number != $PR and any(.closingIssuesReferences[]; .number == $n)) | \"#\(.number)\"] | join(\", \")")
+          [[ -z $others ]] || fail "issue #$n already has open PR $others; one open PR per issue"
+          echo "PR is linked to open issue #$n and is its only open PR"

@@ -1,0 +1,31 @@
+name: Ask
+description: Something the project should do. A frozen snapshot of the ask (agent-contracts/issue-forms.md I1).
+labels: [ask]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Capture the ask only. Intent, constraints, decisions and rejected approaches belong where the project keeps its design — link it rather than restating it.
+  - type: textarea
+    id: ask
+    attributes:
+      label: Ask
+      description: What is wanted, in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Observable outcomes that show the ask is met.
+      placeholder: "- …"
+    validations:
+      required: true
+  # Blueprint's own, on top of the issue flow's form: its design lives in records.
+  - type: input
+    id: record
+    attributes:
+      label: Record
+      description: Link to the governing record, or "none yet — needs design".
+    validations:
+      required: true

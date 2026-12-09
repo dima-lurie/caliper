@@ -1,0 +1,11 @@
+name: Chore
+description: Tooling, CI or repo housekeeping.
+labels: [chore]
+body:
+  - type: textarea
+    id: chore
+    attributes:
+      label: What and why
+      description: One or two lines.
+    validations:
+      required: true

@@ -1,0 +1,44 @@
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# The required check of agent-contracts/releases.md E7 and E8, set in the ruleset protect-main: the PR title,
+# every commit of the PR made under the rule, that a feat or fix PR changes the project (`[release] paths`
+# in .caliper.toml), and that only a release PR (titled chore(release): <version>) changes the version in
+# `[release] version`, and only to that version.
+# pull_request_target runs this file as it is on main, and the step runs main's copy of
+# caliper pr check, the release main's workflow pins, with main's .caliper.toml, so a PR cannot edit its own check. It never checks out or runs
+# the PR's code: the script reads the PR through the GitHub API, so its title, messages, file names and the
+# version file it reads at the two ends of the diff never reach a shell. `edited` reruns it on a new title, with no push.
+name: Commit format
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  commit-format:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      # For pull_request_target this is the base branch (main), never the PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          enable-cache: false  # nothing to cache, and no cache written from a run a PR triggers
+      - name: install caliper 0.1.0, the release .caliper.toml pins
+        run: uv tool install "git+https://github.com/dima-lurie/caliper@caliper--v0.1.0"
+      - name: title, commits, feat or fix changes the project, version only in a release PR
+        run: |
+          reply=$RUNNER_TEMP/reply.json
+          caliper pr check "$PR" >"$reply" && status=0 || status=$?
+          cat "$reply"
+          [[ -s $reply ]] || { echo "::error::caliper pr check gave no reply (exit $status)"; exit 1; }
+          # One annotation per problem. %, CR and LF are escaped as workflow commands require, so text
+          # from the PR cannot end an annotation and start a command of its own.
+          jq -r 'if .ok then empty else (.problems // [.])[] | "\(.error): \(.message) \(.hint)" end
+            | gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A") | "::error::\(.)"' "$reply"
+          exit "$status"

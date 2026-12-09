@@ -1,0 +1,12 @@
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+name: Chore
+description: Tooling, CI or repo housekeeping.
+labels: [chore]
+body:
+  - type: textarea
+    id: chore
+    attributes:
+      label: What and why
+      description: One or two lines.
+    validations:
+      required: true

@@ -1,0 +1,36 @@
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+name: Bug report
+description: The project did something wrong, or an error told you it is a bug. Open to anyone.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. It may wait a while, or be closed with the reason. A security vulnerability goes to the [security policy](../security/policy), privately, never here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, and what the project answered. Paste the reply or the error as it was.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps, from a fresh folder if you can.
+  # The version's description is Blueprint's own: the command that prints it.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `version` in the reply of `blueprint status show` (or the version Claude Code shows for the plugin, if that command fails), and your OS and `uv --version`.
+    validations:
+      required: true

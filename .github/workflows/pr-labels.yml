@@ -1,0 +1,38 @@
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# Keeps the mechanical PR labels of agent-contracts/issues.md E5 in step with the PR.
+name: PR labels
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+# Each job holds its own permissions (Scorecard's Token-Permissions, dima-lurie/blueprint#262).
+permissions: {}
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    # Read the PR's files, and add or remove its labels.
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      # First, so a failure below cannot leave a stale label. Labels are read from the
+      # event, but a run that starts late still removes a label re-added after its push:
+      # caliper issue ready refuses until this run has finished (E5).
+      - name: new commits remove pr:ai-reviewed
+        if: github.event.action != 'opened' && contains(github.event.pull_request.labels.*.name, 'pr:ai-reviewed')
+        run: gh pr edit "$PR" --remove-label pr:ai-reviewed
+
+      - name: pr:contract-change follows whether agent-contracts/ is edited
+        run: |
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')  # a failed read fails the step
+          if grep -q '^agent-contracts/' <<<"$files"; then
+            gh pr edit "$PR" --add-label pr:contract-change
+          else
+            gh pr edit "$PR" --remove-label pr:contract-change
+          fi

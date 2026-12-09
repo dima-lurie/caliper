@@ -1,0 +1,9 @@
+#!/bin/sh
+# The form a commit message must have (agent-contracts/releases.md E7). git runs this at the top of the
+# worktree and passes the message's file, as a path from there or an absolute one.
+. "$(dirname "$0")/isolate.sh"
+# Quiet when the message passes; the refusal says what to write.
+reply=$(caliper commit check "$1") || {
+  printf '%s\n' "$reply" >&2
+  exit 1
+}

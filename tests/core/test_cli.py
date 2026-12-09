@@ -1,0 +1,199 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from caliper.core import cli
+from caliper.core.cli import COMMANDS, execute
+from tests.support import git, write_settings
+
+# Every test in this file is kept off the real git config and Claude Code folder.
+pytestmark = pytest.mark.usefixtures("isolated_git", "isolated_claude")
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    """A git repo caliper acts on: .caliper.toml at its root."""
+    folder = tmp_path / "repo"
+    folder.mkdir()
+    git(folder, "init", "-q", "-b", "main")
+    write_settings(folder)
+    return folder
+
+
+def recorder(monkeypatch: pytest.MonkeyPatch, module: Any, name: str = "execute") -> list[list[str]]:
+    calls: list[list[str]] = []
+
+    def execute(argv: list[str], *_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        calls.append(argv)
+        return {"ok": True, "ran": argv}
+
+    monkeypatch.setattr(module, name, execute)
+    return calls
+
+
+# the commands
+
+
+def test_no_arguments_lists_every_command_and_the_version() -> None:
+    result = execute([], Path())
+
+    assert result["ok"] is True
+    assert result["version"] == cli.version()
+    assert "caliper issue start <n> <slug>" in result["commands"]
+    assert "caliper repo setup" in result["commands"]
+    assert len(result["commands"]) == sum(len(v) for v in COMMANDS.values())
+
+
+@pytest.mark.parametrize(
+    ("argv", "module", "sent"),
+    [
+        (["issue", "start", "7", "work"], "issue", ["start", "7", "work"]),
+        (["issue", "next"], "issue", ["next"]),
+        (["issue", "finish", "7", "--not-planned"], "issue", ["finish", "7", "--not-planned"]),
+        (["project", "sync"], "project", ["sync"]),
+        (["project", "sync", "--dry-run"], "project", ["sync", "--dry-run"]),
+        (["commit", "check", "MSG"], "commits", ["message", "MSG"]),
+        (["pr", "check", "7"], "commits", ["pr", "7"]),
+        (["release", "prepare"], "release", []),
+        (["release", "prepare", "--level", "minor"], "release", ["--level", "minor"]),
+        (
+            ["release", "publish", "a" * 40, "--before", "b" * 40],
+            "release",
+            ["publish", "a" * 40, "--before", "b" * 40],
+        ),
+        (["gate", "unset"], "gate", ["unset"]),
+        (["gate", "uncovered", "c.json"], "uncovered", ["c.json"]),
+        (["repo", "setup"], "setup", []),
+    ],
+)
+def test_a_command_goes_to_its_piece(
+    monkeypatch: pytest.MonkeyPatch, repo: Path, argv: list[str], module: str, sent: list[str]
+) -> None:
+    calls = recorder(monkeypatch, getattr(cli, module))
+
+    assert execute(argv, repo) == {"ok": True, "ran": sent}
+    assert calls == [sent]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["nope"],
+        ["nope", "start"],
+        ["issue"],
+        ["issue", "begin", "7"],
+        ["env", "setup"],
+        ["release", "prepare", "publish", "a" * 40],
+    ],
+)
+def test_other_arguments_are_refused_with_the_list(
+    monkeypatch: pytest.MonkeyPatch, repo: Path, argv: list[str]
+) -> None:
+    calls = recorder(monkeypatch, cli.release)
+
+    result = execute(argv, repo)
+
+    assert result["ok"] is False
+    assert result["error"] == "usage"
+    assert result["hint"]
+    assert result["commands"] == execute([], repo)["commands"]
+    assert calls == []
+
+
+# the repo it acts on
+
+
+def test_a_command_runs_from_any_folder_of_the_repo(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    calls = recorder(monkeypatch, cli.issue)
+    below = repo / "a" / "b"
+    below.mkdir(parents=True)
+
+    assert execute(["issue", "next"], below)["ok"] is True
+    assert calls == [["next"]]
+
+
+def test_outside_a_repo_with_caliper_toml_it_refuses(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    calls = recorder(monkeypatch, cli.issue)
+    git(tmp_path, "init", "-q")
+
+    result = execute(["issue", "next"], tmp_path)
+
+    assert result["error"] == "no_repo"
+    assert ".caliper.toml" in result["hint"]
+    assert calls == []
+
+
+def test_a_git_repo_inside_a_marked_repo_is_refused(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    calls = recorder(monkeypatch, cli.issue)
+    inner = repo / "inner"
+    inner.mkdir()
+    git(inner, "init", "-q")
+
+    result = execute(["issue", "next"], inner)
+
+    assert result["error"] == "nested_repo"
+    assert calls == []
+
+
+# the pinned version
+
+
+def pin(repo: Path, version: str) -> None:
+    path = repo / ".caliper.toml"
+    path.write_text(path.read_text() + f'\n[caliper]\nversion = "{version}"\n')
+
+
+def test_the_pinned_version_runs(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    calls = recorder(monkeypatch, cli.issue)
+    pin(repo, cli.version())
+
+    assert execute(["issue", "next"], repo)["ok"] is True
+    assert calls == [["next"]]
+
+
+def test_another_version_is_refused_with_how_to_install_the_pinned_one(
+    monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    calls = recorder(monkeypatch, cli.issue)
+    pin(repo, "99.0.0")
+
+    result = execute(["issue", "next"], repo)
+
+    assert result["error"] == "version_mismatch"
+    assert "uv tool install --force git+https://github.com/dima-lurie/caliper@caliper--v99.0.0" in result["hint"]
+    assert calls == []
+
+
+def test_repo_setup_runs_whatever_the_pin(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    calls = recorder(monkeypatch, cli.setup)
+    pin(repo, "99.0.0")
+
+    assert execute(["repo", "setup"], repo)["ok"] is True
+    assert calls == [[]]
+
+
+def test_a_bad_settings_file_is_refused_before_the_command(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    calls = recorder(monkeypatch, cli.issue)
+    pin(repo, "latest")
+
+    result = execute(["issue", "next"], repo)
+
+    assert result["error"] == "bad_settings"
+    assert result["field"] == "caliper.version"
+    assert calls == []
+
+
+# the process
+
+
+def test_the_module_prints_one_json_object_and_exits_by_its_status(repo: Path) -> None:
+    for argv, code in (([], 0), (["nope"], 1), (["gate", "uncovered"], 1)):
+        result = subprocess.run(
+            [sys.executable, "-m", "caliper", *argv], cwd=repo, check=False, capture_output=True, text=True
+        )
+        assert result.returncode == code, result.stderr
+        assert json.loads(result.stdout)["ok"] is (code == 0)

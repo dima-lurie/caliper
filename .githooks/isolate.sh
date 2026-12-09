@@ -1,0 +1,14 @@
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# Sourced by the hooks and by .githooks/pytest. Every tool runs on the repo's own config only, exactly as in CI.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+# git hands a hook GIT_DIR and friends; a tool or test that runs git must not inherit them.
+for name in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
+# An empty config home: no user-level ruff, ty or uv config (ty would merge ~/.config/ty/ty.toml).
+XDG_CONFIG_HOME=$(mktemp -d)
+export XDG_CONFIG_HOME
+trap 'rm -rf "$XDG_CONFIG_HOME"' EXIT
+# No local pytest options. .githooks/pytest also clears the repo's own variables, `[gate] unset` in .caliper.toml.
+unset PYTEST_ADDOPTS
+# No local coverage settings: its config is pyproject.toml's alone.
+for name in $(env | sed -n 's/^\(COVERAGE_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done

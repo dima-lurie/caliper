@@ -1,0 +1,10 @@
+#!/bin/sh
+# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# The format, lint and type checks a commit must pass (agent-contracts/gate.md C4). CI runs this same file.
+. "$(dirname "$0")/isolate.sh"
+echo "== ruff format"
+uv run --locked ruff format --check .
+echo "== ruff check"
+uv run --locked ruff check .
+echo "== ty"
+uv run --locked ty check
