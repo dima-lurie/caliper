@@ -1,4 +1,4 @@
-# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# caliper 0.1.1 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
 # An example .caliper.toml: every table and key caliper reads, each with what it means and what to write.
 # Copy it to .caliper.toml at the root of a repo and fill it in. caliper refuses a table or key it does not know, a
 # missing key, and a value of the wrong kind, and names the key it refuses (agent-contracts/core.md E2).
