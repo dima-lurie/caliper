@@ -1,7 +1,7 @@
 """`caliper repo setup`: write the files a repo holds itself, and pin this version (agent-contracts/core.md E2).
 
 caliper ships, under caliper/files, what a repo must hold in its own tree: the git hooks, the workflows, the issue
-forms, the PR template, the contracts and .caliper.example.toml. `repo setup` writes each into the repo with a mark
+forms, the PR template and the contracts. `repo setup` writes each into the repo with a mark
 on its first line (after a shebang) saying caliper wrote it. A file that is missing or still carries the mark is
 written; a file without the mark is the repo's own copy, and is kept. It then sets `[caliper] version` in
 .caliper.toml to this version, so the repo runs on it, and points git at .githooks/.
@@ -33,7 +33,6 @@ PLACES = {
     "ISSUE_TEMPLATE": ".github/ISSUE_TEMPLATE",
     "github": ".github",
     "contracts": "agent-contracts",
-    "root": ".",
 }
 EXECUTABLE = {"githooks"}
 
@@ -61,8 +60,7 @@ class Shipped:
 
     @property
     def target(self) -> str:
-        name = "." + self.name.removeprefix("dot-") if self.name.startswith("dot-") else self.name
-        return f"{PLACES[self.folder]}/{name}".removeprefix("./")
+        return f"{PLACES[self.folder]}/{self.name}"
 
 
 def shipped() -> list[Shipped]:
@@ -186,9 +184,50 @@ def run(argv: list[str], cwd: Path, version: str, *, check: bool) -> dict[str, A
     report: dict[str, list[str]] = {"written": [], "updated": [], "unchanged": [], "kept": []}
     for item in shipped():
         report[write(root, item, render(item, values))].append(item.target)
+    report["removed"] = stale(root)
+    for target in report["removed"]:
+        (root / target).unlink()
     pinned = pin(path, version)
     subprocess.run(["git", "config", "core.hooksPath", ".githooks"], cwd=root, check=True, capture_output=True)
     return {"ok": True, "version": version, "pinned": pinned, **report}
+
+
+# Files an earlier version wrote outside today's places, by name: the root held .caliper.example.toml until 0.3.0.
+RETIRED = (".caliper.example.toml",)
+
+
+def stale(root: Path) -> list[str]:
+    """The files an earlier version wrote, with the mark still on them, that this version no longer ships: in
+    today's places, and the retired names. Only a file git tracks counts, so an uncommitted copy is never lost, and
+    .caliper.toml never does."""
+    shipped_now = {item.target for item in shipped()}
+    candidates = [root / name for name in RETIRED]
+    for place in PLACES.values():
+        folder = root / place
+        candidates += sorted(folder.iterdir()) if folder.is_dir() else []
+    found = []
+    for path in candidates:
+        target = path.relative_to(root).as_posix()
+        if target in shipped_now or target == settings.FILE or not path.is_file() or not tracked(root, target):
+            continue
+        if marked(read(path)):
+            found.append(target)
+    return found
+
+
+def tracked(root: Path, target: str) -> bool:
+    command = ["git", "ls-files", "--error-unmatch", "--", target]
+    result = subprocess.run(command, cwd=root, capture_output=True, check=False)
+    return result.returncode == 0
+
+
+def read(path: Path) -> str:
+    """The first two lines, where the mark would be."""
+    try:
+        with path.open(encoding="utf-8") as file:
+            return file.readline() + file.readline()
+    except (OSError, UnicodeDecodeError):
+        return ""  # not a file caliper wrote
 
 
 def compare(root: Path, values: dict[str, str]) -> dict[str, Any]:
@@ -204,12 +243,13 @@ def compare(root: Path, values: dict[str, str]) -> dict[str, Any]:
             kept.append(item.target)
         elif current != render(item, values) or (item.folder in EXECUTABLE and not os.access(path, os.X_OK)):
             drifted.append(item.target)
-    if missing or drifted:
+    removed = stale(root)
+    if missing or drifted or removed:
         reply = refusal(
             "drift",
-            f"{len(missing) + len(drifted)} file(s) caliper {values['version']} writes are not as it writes them.",
+            f"{len(missing) + len(drifted) + len(removed)} file(s) are not as caliper {values['version']} writes them.",
             "Run `caliper repo setup` and commit what it writes; to keep an edited file as the repo's own, delete its "
             "first line, the mark.",
         )
-        return {**reply, "missing": missing, "drifted": drifted}
+        return {**reply, "missing": missing, "drifted": drifted, "stale": removed}
     return {"ok": True, "version": values["version"], "kept": kept}
