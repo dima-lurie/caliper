@@ -31,7 +31,14 @@ caliper was split out of [Blueprint](https://github.com/dima-lurie/blueprint), w
 
 It needs [uv](https://docs.astral.sh/uv/), git and the GitHub CLI, on macOS or Linux.
 
-1. Install a release: `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`. The hooks and workflows `repo setup` writes run the version the repo pins through `uvx`, so each checkout runs its own pin.
+1. Install the Claude Code plugin, from the marketplace that also lists [Blueprint](https://github.com/dima-lurie/blueprint):
+
+   ```
+   /plugin marketplace add dima-lurie/claude-plugins
+   /plugin install caliper@dima-lurie
+   ```
+
+   It puts `caliper` on the agent's PATH, running the release the repo pins (the latest, before the first `repo setup`), and adds a skill that tells the agent how to work with it. Without Claude Code, install a release: `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`. The hooks and workflows `repo setup` writes run the version the repo pins through `uvx`, so each checkout runs its own pin.
 2. Copy `.caliper.example.toml` from this repo to `.caliper.toml` at the root of yours, and fill it in.
 3. Run `caliper repo setup`, from inside the repo. It writes the hooks, workflows, forms, PR template and contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Commit what it wrote.
 4. Import the contracts from your `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`; `agent-contracts/issue-forms.md` is read on demand.

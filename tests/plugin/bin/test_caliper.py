@@ -1,0 +1,118 @@
+import json
+import os
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+LAUNCHER = Path(__file__).parents[3] / "plugin" / "bin" / "caliper"
+
+# A uvx that prints how it was called, as caliper's JSON reply, and exits with $FAKE_STATUS.
+FAKE_UVX = """#!/bin/sh
+python3 -c 'import json, sys; print(json.dumps({"ok": True, "argv": sys.argv[1:]}))' "$@"
+exit "${FAKE_STATUS:-0}"
+"""
+SILENT_UVX = "#!/bin/sh\necho 'error: failed to fetch' >&2\nexit 2\n"
+
+
+def tool(folder: Path, name: str, text: str) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(text)
+    (folder / name).chmod((folder / name).stat().st_mode | stat.S_IEXEC)
+
+
+def run(cwd: Path, bin_dir: Path | None, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    path = "/usr/bin:/bin" if bin_dir is None else f"{bin_dir}{os.pathsep}/usr/bin:/bin"
+    return subprocess.run(
+        ["sh", str(LAUNCHER), *args],
+        cwd=cwd,
+        env={"PATH": path, "HOME": str(cwd), **env},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.fixture
+def uvx(tmp_path: Path) -> Path:
+    bin_dir = tmp_path / "bin"
+    tool(bin_dir, "uvx", FAKE_UVX)
+    return bin_dir
+
+
+def called(result: subprocess.CompletedProcess[str]) -> list[str]:
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)["argv"]
+
+
+def test_it_runs_the_release_the_repo_pins_with_the_arguments(tmp_path: Path, uvx: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".caliper.toml").write_text('[repo]\nowner = "o"\n\n[caliper]\n# the pin\nversion = "1.2.3"\n')
+
+    argv = called(run(repo, uvx, "issue", "start", "7", "a b"))
+
+    assert argv == [
+        "--quiet", "--from", "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3", "caliper",
+        "issue", "start", "7", "a b",
+    ]  # fmt: skip
+
+
+def test_it_reads_the_pin_from_a_folder_below_the_root(tmp_path: Path, uvx: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "a" / "b").mkdir(parents=True)
+    (repo / ".caliper.toml").write_text('[caliper]\nversion = "0.9.0"\n')
+
+    assert "git+https://github.com/dima-lurie/caliper@caliper--v0.9.0" in called(run(repo / "a" / "b", uvx))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        None,  # no .caliper.toml: a repo before its first setup
+        '[repo]\nowner = "o"\n',  # no [caliper] table
+        '[release]\nversion = { file = "x.json", key = "version" }\n',  # a version key in another table
+        '[caliper.x]\nversion = "1.0.0"\n',  # a table whose name only starts with caliper
+    ],
+)
+def test_without_a_pin_it_runs_the_latest_release(tmp_path: Path, uvx: Path, text: str | None) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    if text is not None:
+        (repo / ".caliper.toml").write_text(text)
+
+    assert "git+https://github.com/dima-lurie/caliper@release" in called(run(repo, uvx))
+
+
+def test_the_exit_status_of_caliper_comes_back(tmp_path: Path, uvx: Path) -> None:
+    result = run(tmp_path, uvx, FAKE_STATUS="1")
+
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["ok"] is True  # the reply is passed on as it is
+
+
+def test_without_uv_it_answers_in_the_envelope(tmp_path: Path) -> None:
+    result = run(tmp_path, None)
+
+    assert result.returncode == 1
+    reply = json.loads(result.stdout)
+    assert reply["error"] == "environment"
+    assert "uv" in reply["hint"]
+
+
+def test_when_uvx_gives_no_reply_it_answers_in_the_envelope(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "bin"
+    tool(bin_dir, "uvx", SILENT_UVX)
+
+    result = run(tmp_path, bin_dir, "issue", "next")
+
+    assert result.returncode == 1
+    reply = json.loads(result.stdout)
+    assert reply["error"] == "environment"
+    assert "exit status 2" in reply["message"]
+    assert "failed to fetch" in result.stderr
+
+
+def test_the_launcher_is_executable() -> None:
+    assert os.access(LAUNCHER, os.X_OK)

@@ -1,0 +1,42 @@
+#!/bin/sh
+# caliper, as the plugin puts it on the Bash tool's PATH. It runs the caliper release the repo pins in
+# .caliper.toml ([caliper] version), fetched and run by uvx, so every repo runs its own pin. In a repo with no pin
+# yet, such as one about to run `caliper repo setup` for the first time, it runs the latest release.
+# When it cannot run caliper, it answers in caliper's reply envelope.
+SOURCE=git+https://github.com/dima-lurie/caliper
+
+refuse() {
+  printf '{"ok": false, "error": "%s", "message": "%s", "hint": "%s"}\n' "$1" "$2" "$3"
+  exit 1
+}
+
+command -v uvx >/dev/null 2>&1 ||
+  refuse environment "uv is not installed or not on the path." \
+    "Tell the user to install uv (https://docs.astral.sh/uv/), then run the command again."
+
+# The pin of the first .caliper.toml from here up: the version key of its [caliper] table. caliper itself checks
+# the file; this only picks the release to run.
+pin=
+dir=$(pwd -P)
+while :; do
+  if [ -f "$dir/.caliper.toml" ]; then
+    pin=$(awk '
+      /^[[:space:]]*\[/ { inside = ($0 ~ /^[[:space:]]*\[caliper\][[:space:]]*(#.*)?$/); next }
+      inside && /^[[:space:]]*version[[:space:]]*=/ {
+        if (match($0, /"[0-9]+\.[0-9]+\.[0-9]+"/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit }
+      }' "$dir/.caliper.toml")
+    break
+  fi
+  [ "$dir" = / ] && break
+  dir=$(dirname -- "$dir")
+done
+
+if [ -n "$pin" ]; then ref="caliper--v$pin"; else ref=release; fi
+# caliper always prints its reply, so no output means it never got that far, whatever the exit status.
+reply=$(uvx --quiet --from "$SOURCE@$ref" caliper "$@")
+status=$?
+[ -n "$reply" ] ||
+  refuse environment "caliper ($ref) stopped without a reply (exit status $status)." \
+    "Show the user the error printed above. If uv could not fetch $SOURCE@$ref, the first run needs network access, and a pinned version needs its tag."
+printf '%s\n' "$reply"
+exit "$status"

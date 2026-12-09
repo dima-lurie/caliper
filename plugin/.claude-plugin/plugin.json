@@ -1,0 +1,5 @@
+{
+  "name": "caliper",
+  "license": "Apache-2.0",
+  "description": "A repo's own tooling for working with an AI agent: every change from an issue to a reviewed PR, a GitHub Project as the board, Conventional Commits, releases and a Python gate, run the same way locally and in CI."
+}
