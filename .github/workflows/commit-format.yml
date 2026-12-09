@@ -1,4 +1,4 @@
-# caliper 0.1.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# caliper 0.1.1 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
 # The required check of agent-contracts/releases.md E7 and E8, set in the ruleset protect-main: the PR title,
 # every commit of the PR made under the rule, that a feat or fix PR changes the project (`[release] paths`
 # in .caliper.toml), and that only a release PR (titled chore(release): <version>) changes the version in
@@ -29,12 +29,10 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: false  # nothing to cache, and no cache written from a run a PR triggers
-      - name: install caliper 0.1.0, the release .caliper.toml pins
-        run: uv tool install "git+https://github.com/dima-lurie/caliper@caliper--v0.1.0"
       - name: title, commits, feat or fix changes the project, version only in a release PR
         run: |
           reply=$RUNNER_TEMP/reply.json
-          caliper pr check "$PR" >"$reply" && status=0 || status=$?
+          uvx --from "git+https://github.com/dima-lurie/caliper@05a997ef86aa6d4038a88449ba5409479fefa1ce" caliper pr check "$PR" >"$reply" && status=0 || status=$?
           cat "$reply"
           [[ -s $reply ]] || { echo "::error::caliper pr check gave no reply (exit $status)"; exit 1; }
           # One annotation per problem. %, CR and LF are escaped as workflow commands require, so text
