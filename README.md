@@ -43,6 +43,8 @@ Paste these into Claude Code:
 
 ## Start a repo
 
+In Claude Code, `/caliper:init` walks you through these steps, the GitHub settings included. By hand:
+
 The repo must be a git repo with a GitHub remote, a GitHub Project of the same account, and a uv project: the gate runs ruff, ty, pytest and coverage through `uv run --locked`. If it is not one yet, run `uv init` and `uv add --dev ruff ty pytest coverage` first, and put their settings in `pyproject.toml`, as [caliper's own](pyproject.toml) does.
 
 1. Copy [`.caliper.example.toml`](.caliper.example.toml) to `.caliper.toml` at the root of the repo, and fill it in.

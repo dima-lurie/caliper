@@ -1,6 +1,6 @@
 ---
 name: caliper
-description: "How to work in a repo that uses caliper (a `.caliper.toml` at its root), or to set one up: start, review and finish work on an issue, sync the board, check commits, cut a release, and write caliper's hooks, workflows, forms and contracts into a repo, all through the `caliper` command. Use it before you file or start an issue, open or finish a PR, make a release, or set up a new repo for caliper."
+description: "How to work in a repo that uses caliper (a `.caliper.toml` at its root): start, review and finish work on an issue, sync the board, check commits, cut a release, and move to another version, all through the `caliper` command. Use it before you file or start an issue, open or finish a PR, make a release, or work out which caliper command to run. To set up a repo, use the skill init."
 ---
 
 # Working with caliper
@@ -27,15 +27,7 @@ Only when the user asks: `caliper release prepare` files the release's issue and
 
 ## Setting up a new repo
 
-The repo must be a git repo with a GitHub remote, on a GitHub Project of the same account, and a uv project: caliper's gate runs ruff, ty, pytest and coverage through `uv run --locked`.
-
-1. Make it a uv project with the gate's tools, if it is not one: `uv init`, then `uv add --dev ruff ty pytest coverage`, and commit `pyproject.toml` and `uv.lock`. Their settings (`[tool.ruff]`, `[tool.coverage.report] fail_under`, ...) go in `pyproject.toml`; caliper's own is an example: https://github.com/dima-lurie/caliper/blob/main/pyproject.toml.
-2. Copy `.caliper.example.toml` from https://github.com/dima-lurie/caliper to `.caliper.toml` at the repo's root and fill it in: the GitHub account and the number of its Project, what the repo releases, and the gate's variables.
-3. `caliper repo setup` writes the hooks, the workflows, the issue forms, the PR template and the contracts, pins its version, and points git at `.githooks/`. Commit what it wrote; the hooks check that commit.
-4. Add the contracts to the repo's `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`; `agent-contracts/issue-forms.md` is read before filing an issue.
-5. On GitHub, tell the user what only they set: the labels the flow uses (`ask`, `chore`, `phase`, `proposal`, `bug`, `pr:ai-reviewed`, `pr:contract-change`), a ruleset on `main` that requires the checks `issue-link`, `commit-format` and `tests`, squash merges only, and, on a new public repo, an Actions policy that allows `pull_request_target` (GitHub blocks it there by default, and issue-link and commit-format run on it).
-
-A file `repo setup` wrote has a mark on its first line; never edit it by hand. `caliper repo check` refuses one that differs from what the pinned version writes. To change a marked file, change it in caliper, or delete its mark to make it the repo's own.
+Use the skill `/caliper:init`: it walks the user through what the repo needs, from a uv project and `.caliper.toml` to the GitHub settings. A file `repo setup` wrote has a mark on its first line; never edit it by hand. `caliper repo check` refuses one that differs from what the pinned version writes. To change a marked file, change it in caliper, or delete its mark to make it the repo's own.
 
 ## Moving to another version
 
