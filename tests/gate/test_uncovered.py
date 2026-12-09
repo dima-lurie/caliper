@@ -6,8 +6,7 @@ from pathlib import Path
 import pytest
 
 from caliper.gate.uncovered import execute
-
-REPO = Path(__file__).parents[2]
+from tests.support import git, write_settings
 
 
 def report(tmp_path: Path, files: dict[str, tuple[int, int]]) -> str:
@@ -61,9 +60,14 @@ def test_a_crash_is_an_internal_error(tmp_path):
 
 
 def test_the_script_prints_the_reply_and_exits_1_on_a_refusal(tmp_path):
+    # A repo of its own: caliper's own pins its last release, which the code under test need not be.
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    write_settings(repo)
     done = subprocess.run(
         [sys.executable, "-m", "caliper", "gate", "uncovered", report(tmp_path, {"a.py": (2, 0)})],
-        cwd=REPO,
+        cwd=repo,
         capture_output=True,
         text=True,
         check=False,
