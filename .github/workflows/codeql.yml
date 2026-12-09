@@ -1,0 +1,44 @@
+# CodeQL code scanning (issue dima-lurie/blueprint#264): static analysis of caliper's Python code
+# and of the workflows themselves. Its findings land on the Security tab beside the Scorecard's, and on each PR.
+# It follows GitHub's starter workflow (actions/starter-workflows, code-scanning/codeql.yml), with neither
+# language built (build-mode: none), and the starter's read permissions kept (its actions: read and contents: read are
+# needed only on a private repo; they are read-only).
+# A workflow, not CodeQL's default setup (a setting with no file): the OpenSSF Scorecard's SAST check credits a
+# workflow that runs github/codeql-action/analyze at once, and default setup only through the merged PRs it
+# checked, of the last 30. It is not a required check: protect-main requires tests, commit-format and issue-link.
+# Every action is pinned to a commit: this job holds security-events: write.
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Rescans main with the latest queries in a week with no push.
+  schedule:
+    - cron: '41 5 * * 3'
+
+permissions: {}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write  # upload the results to code scanning
+      contents: read  # check out the code
+      actions: read  # read the workflow run the results come from
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

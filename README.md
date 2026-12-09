@@ -1,5 +1,7 @@
 # caliper
 
+[![Tests](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dima-lurie/caliper/badge)](https://scorecard.dev/viewer/?uri=github.com/dima-lurie/caliper)
+
 A repo's own tooling for working with an AI coding agent: every change starts from an issue and lands through a reviewed PR, a GitHub Project holds the board and the build order, commits are Conventional Commits, a release is cut from them, and a Python gate (ruff, ty, pytest and coverage) runs the same locally and in CI. Each piece comes with the rules, in `agent-contracts/`, that an agent working in the repo follows.
 
 caliper was split out of [Blueprint](https://github.com/dima-lurie/blueprint), which runs on it. It has one user, its author, and no backward compatibility yet.
@@ -29,6 +31,10 @@ A file `repo setup` wrote carries a mark on its first line. To keep your own cop
 caliper's own repo runs on its last release too: its hooks and workflows are the ones that release wrote, and a change to what caliper ships reaches them when the next release is pinned here.
 
 `caliper` with no arguments lists the commands. Every command prints one JSON object.
+
+## Contributing
+
+Proposals and bug reports are welcome as issues; pull requests are not open to others. See [CONTRIBUTING.md](CONTRIBUTING.md), and report a vulnerability privately, as [SECURITY.md](SECURITY.md) says.
 
 ## License
 
