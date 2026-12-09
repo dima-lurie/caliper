@@ -14,7 +14,7 @@ from caliper.issues.issue import PR, REVIEWED, Comment, GitHub, Issue, Phase
 SETTINGS = settings.RepoSettings("octocat", 7)
 REPO = Path(__file__).parents[1]
 FILES = REPO / "src" / "caliper" / "files"  # what caliper repo setup writes into a repo
-EXAMPLE = FILES / "root" / "dot-caliper.example.toml"
+EXAMPLE = REPO / ".caliper.example.toml"  # caliper's own; repo setup writes it into no repo
 MANIFEST = "plugin/.claude-plugin/plugin.json"
 RELEASE = f'[release]\nname = "blueprint"\npaths = ["plugin"]\nversion = {{ file = "{MANIFEST}", key = "version" }}\n'
 

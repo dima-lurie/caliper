@@ -53,7 +53,6 @@ def test_what_it_writes_covers_each_piece(repo: Path) -> None:
         ".github/pull_request_template.md",
         "agent-contracts/core.md",
         "agent-contracts/agreements.md",
-        ".caliper.example.toml",
     ):
         assert (repo / target).is_file(), target
 
@@ -263,3 +262,28 @@ def test_resolve_reads_the_commit_of_the_versions_tag(tmp_path: Path, monkeypatc
 
     assert REAL_RESOLVE("1.2.3") == git(upstream, "rev-parse", "HEAD")
     assert REAL_RESOLVE("1.2.4") is None
+
+
+def test_setup_removes_a_marked_file_this_version_no_longer_ships(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+    old = repo / ".caliper.example.toml"
+    old.write_text(f"# caliper 0.2.0 {MARK}\n[repo]\n")
+    gone = repo / ".github" / "workflows" / "retired.yml"
+    gone.write_text(f"# caliper 0.2.0 {MARK}\nname: Retired\n")
+    own = repo / ".github" / "workflows" / "mine.yml"
+    own.write_text("name: Mine\n")
+
+    assert check(repo)["stale"] == [".github/workflows/retired.yml", ".caliper.example.toml"]
+    result = execute([], repo, "1.2.3")
+
+    assert result["removed"] == [".github/workflows/retired.yml", ".caliper.example.toml"]
+    assert not old.exists()
+    assert not gone.exists()
+    assert own.exists()  # not marked: the repo's own
+    assert check(repo)["ok"] is True
+
+
+def test_no_file_is_written_at_the_root(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+
+    assert not (repo / ".caliper.example.toml").exists()

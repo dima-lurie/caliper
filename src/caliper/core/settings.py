@@ -9,7 +9,7 @@ a table it does not know and a key a table does not know.
     project = 3            # the number of that Project
 
 The tables of the pieces are handed over as they are read; each piece checks its own (`[release]`: commits.py;
-`[gate]`: gate.py). .caliper.example.toml lists every table and key.
+`[gate]`: gate.py). caliper's .caliper.example.toml (EXAMPLE) lists every table and key.
 """
 
 import re
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 FILE = ".caliper.toml"
-EXAMPLE = ".caliper.example.toml"
+EXAMPLE = "https://github.com/dima-lurie/caliper/blob/main/.caliper.example.toml"  # every table and key
 ERROR = "bad_settings"
 TABLES = ("caliper", "repo", "release", "gate")
 LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?")  # a GitHub account name
