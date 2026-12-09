@@ -28,12 +28,10 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: false  # nothing to cache, and no cache written from a run a PR triggers
-      - name: install caliper @caliper.version@, the release .caliper.toml pins
-        run: uv tool install "@caliper.source@"
       - name: title, commits, feat or fix changes the project, version only in a release PR
         run: |
           reply=$RUNNER_TEMP/reply.json
-          caliper pr check "$PR" >"$reply" && status=0 || status=$?
+          uvx --from "@caliper.source@" caliper pr check "$PR" >"$reply" && status=0 || status=$?
           cat "$reply"
           [[ -s $reply ]] || { echo "::error::caliper pr check gave no reply (exit $status)"; exit 1; }
           # One annotation per problem. %, CR and LF are escaped as workflow commands require, so text

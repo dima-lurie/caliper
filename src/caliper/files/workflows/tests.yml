@@ -1,12 +1,12 @@
 # The repo's tests and checks (agent-contracts/gate.md C4), required by the ruleset protect-main.
 # Runs on every PR, not only ones touching Python: a required check that never runs blocks the merge.
-# Runs on every commit to main too (issue dima-lurie/blueprint#197): protect-main does not require a PR to be up to date with main, so
-# two PRs that each pass can break main together, and this run shows it at once. It blocks no merge, but a release
-# waits for the run of its commit (release.yml, dima-lurie/blueprint#238); the README's badge shows the latest one (issue dima-lurie/blueprint#192). Linux
-# only for now: macOS is checked by the author's own use (issue dima-lurie/blueprint#197).
-# On main, the job badges writes the coverage total to the branch badges, where the README's badge reads it through
-# shields.io (issue dima-lurie/blueprint#280). It alone of this workflow may write, and only that branch: protect-main covers main alone.
-# The share of units implemented, Blueprint's own badge, is written by units.yml's badge job the same way (dima-lurie/blueprint#340).
+# Runs on every commit to main too (dima-lurie/blueprint#197): protect-main does not require a PR to be up to date
+# with main, so two PRs that each pass can break main together, and this run shows it at once. It blocks no merge,
+# but a release waits for the run of its commit (release.yml, dima-lurie/blueprint#238). Linux only: macOS is checked
+# by the author's own use.
+# On main, the job badges writes the coverage total to the branch badges, where a README badge can read it through
+# shields.io (dima-lurie/blueprint#280). It alone of this workflow may write, and only that branch: protect-main
+# covers main alone.
 name: Tests
 
 on:
@@ -25,11 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
-      - name: install caliper @caliper.version@, the release .caliper.toml pins
-        run: uv tool install "@caliper.source@"
       # The same files a developer runs, pre-commit as a hook and pytest by hand, so local and CI checks cannot drift
       # (agent-contracts/gate.md C4).
-      - run: .githooks/pre-commit  # ruff format, ruff check, ty
+      - run: .githooks/pre-commit  # ruff format, ruff check, ty, caliper repo check
       - run: .githooks/pytest
       # The total of the run above, from the data it leaves; its minimum was already applied there.
       - id: total

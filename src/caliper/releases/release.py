@@ -9,8 +9,8 @@ computes the next version from the PR titles on main since the last tag `<name>-
 chore issue "Release <version>" on the repo's project, starts it as `issue.py start` does, commits the
 version line of the version file alone, pushes, and opens the draft PR `chore(release): <version>`
 as the user, so its checks run. Running it again after a failure finishes what the first run started.
-It alone writes a file, through `json` or `tomlkit`; the rest of the script, `publish` among it, needs only
-the standard library, as release.yml runs it on the runner's python3.
+It alone writes a file, through `json` or `tomlkit`, and in a uv project whose version is in pyproject.toml it runs
+`uv lock` so uv.lock follows.
 
 `publish` is run by .github/workflows/release.yml on a push to main: when the version in the version
 file differs between <sha> and <commit>, it waits for the run of the workflow `tests` on <commit> on
@@ -667,6 +667,10 @@ def commit_version(worktree: Path, plan: Plan, spec: VersionSpec) -> None:
     path = worktree / spec.file
     path.write_text(write_version(path.read_text(encoding="utf-8"), spec, plan.current, plan.version), encoding="utf-8")
     work.git("add", spec.file)
+    # A uv project records its own version in uv.lock, so the lock moves with it, or `uv run --locked` refuses.
+    if spec.file == "pyproject.toml" and (worktree / "uv.lock").is_file():
+        subprocess.run(["uv", "lock", "--quiet"], cwd=worktree, check=True, capture_output=True)
+        work.git("add", "uv.lock")
     work.git("commit", "-q", "-m", title)
 
 

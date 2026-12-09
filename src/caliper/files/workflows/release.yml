@@ -37,7 +37,6 @@ jobs:
       contents: write
       actions: read
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BEFORE: ${{ github.event.before }}
       AFTER: ${{ github.event.after }}
@@ -45,16 +44,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # all of main's history and every tag: the notes and the checks read them
+      # This job's token can push. setup-uv, pinned by commit, takes it as its default github-token to fetch uv;
+      # it reads no cache a PR's run could have written, and GH_TOKEN reaches only the steps below that call gh.
+      # caliper @caliper.version@ runs at the commit of its tag, which caliper's ruleset protect-release-tags
+      # keeps from moving.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
-      - name: install caliper @caliper.version@, the release .caliper.toml pins
-        run: uv tool install "@caliper.source@"
-      # The runner's python3: no setup action runs in a job that holds a write token.
+        with:
+          enable-cache: false
       # Waits for the tests first: once they fail or do not finish, it refuses before it writes, and a rerun
       # of this workflow after they pass makes the release.
       - name: wait for the tests, check, tag, fast-forward release
-        run: caliper release publish "$AFTER" --before "$BEFORE" | tee "$RUNNER_TEMP/release.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uvx --from "@caliper.source@" caliper release publish "$AFTER" --before "$BEFORE" | tee "$RUNNER_TEMP/release.json"
       # Text from PR titles reaches gh only through a file and quoted variables, never as shell code.
       - name: create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           reply=$RUNNER_TEMP/release.json
           if [[ $(jq -r .changed "$reply") != true ]]; then

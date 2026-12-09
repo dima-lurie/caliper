@@ -27,9 +27,9 @@ def repo(tmp_path: Path) -> Path:
 def recorder(monkeypatch: pytest.MonkeyPatch, module: Any, name: str = "execute") -> list[list[str]]:
     calls: list[list[str]] = []
 
-    def execute(argv: list[str], *_args: Any, **_kwargs: Any) -> dict[str, Any]:
+    def execute(argv: list[str], *_args: Any, **kwargs: Any) -> dict[str, Any]:
         calls.append(argv)
-        return {"ok": True, "ran": argv}
+        return {"ok": True, "ran": argv, **kwargs}
 
     monkeypatch.setattr(module, name, execute)
     return calls
@@ -68,6 +68,7 @@ def test_no_arguments_lists_every_command_and_the_version() -> None:
         (["gate", "unset"], "gate", ["unset"]),
         (["gate", "uncovered", "c.json"], "uncovered", ["c.json"]),
         (["repo", "setup"], "setup", []),
+        (["repo", "check"], "setup", []),
     ],
 )
 def test_a_command_goes_to_its_piece(
@@ -75,7 +76,11 @@ def test_a_command_goes_to_its_piece(
 ) -> None:
     calls = recorder(monkeypatch, getattr(cli, module))
 
-    assert execute(argv, repo) == {"ok": True, "ran": sent}
+    result = execute(argv, repo)
+
+    assert {k: result[k] for k in ("ok", "ran")} == {"ok": True, "ran": sent}
+    if module == "setup":
+        assert result["check"] is (argv[1] == "check")  # check only reads
     assert calls == [sent]
 
 
@@ -176,6 +181,14 @@ def test_repo_setup_runs_whatever_the_pin(monkeypatch: pytest.MonkeyPatch, repo:
     assert calls == [[]]
 
 
+def test_repo_check_runs_only_as_the_pinned_version(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    calls = recorder(monkeypatch, cli.setup)
+    pin(repo, "99.0.0")
+
+    assert execute(["repo", "check"], repo)["error"] == "version_mismatch"
+    assert calls == []
+
+
 def test_a_bad_settings_file_is_refused_before_the_command(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
     calls = recorder(monkeypatch, cli.issue)
     pin(repo, "latest")
@@ -197,3 +210,15 @@ def test_the_module_prints_one_json_object_and_exits_by_its_status(repo: Path) -
         )
         assert result.returncode == code, result.stderr
         assert json.loads(result.stdout)["ok"] is (code == 0)
+
+
+def test_a_crash_outside_the_pieces_is_answered_as_internal(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def crash(_argv: list[str], _cwd: Path) -> dict[str, Any]:
+        raise OSError("disk")
+
+    monkeypatch.setattr(cli, "execute", crash)
+
+    assert cli.main() == 1
+    assert json.loads(capsys.readouterr().out)["error"] == "internal"

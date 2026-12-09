@@ -153,10 +153,19 @@ class FakeGitHub(GitHub):
 
 
 def caliper_on_path(folder: Path) -> str:
-    """A folder holding a `caliper` that runs this checkout's caliper, as `uv tool install` puts one on the PATH;
-    returns a PATH with it first."""
+    """A folder holding a `uvx` that runs `uvx ... --from <source> caliper ...` as this checkout's caliper, as the
+    hooks call it, and refuses any other call; returns a PATH with it first. No `caliper` is on it, so a hook that
+    called one would fail."""
     folder.mkdir(parents=True, exist_ok=True)
-    shim = folder / "caliper"
-    shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m caliper "$@"\n')
-    shim.chmod(shim.stat().st_mode | stat.S_IEXEC)
+    shims = {
+        # Only as the hooks call it: --from the pinned source, then caliper and its arguments.
+        "uvx": (
+            '#!/bin/sh\ncase "$*" in *"--from @caliper.source@ caliper "*|*"--from git+"*" caliper "*) ;; '
+            '*) echo "uvx called as: $*" >&2; exit 9 ;; esac\n'
+            f'while [ "$1" != caliper ]; do shift; done\nshift\nexec "{sys.executable}" -m caliper "$@"\n'
+        ),
+    }
+    for name, text in shims.items():
+        (folder / name).write_text(text)
+        (folder / name).chmod((folder / name).stat().st_mode | stat.S_IEXEC)
     return f"{folder}{os.pathsep}{os.environ['PATH']}"

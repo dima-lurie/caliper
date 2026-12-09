@@ -8,6 +8,7 @@
     caliper release prepare|publish       caliper.releases.release (E8)
     caliper gate unset|uncovered          caliper.gate (C4), for .githooks/pytest
     caliper repo setup                    caliper.core.setup: writes the files a repo holds itself
+    caliper repo check                    caliper.core.setup: those files are as the pinned version writes them
 
 caliper acts on the repo it is run in: the first folder from here up that holds .caliper.toml, which must be the
 root of the git repo it is run in. When .caliper.toml pins `[caliper] version`, every command but `repo setup`
@@ -46,7 +47,7 @@ COMMANDS = {
     "pr": ["check <n>"],
     "release": ["prepare [--level patch|minor|major]", "publish <commit> --before <sha>"],
     "gate": ["unset", "uncovered <coverage.json>"],
-    "repo": ["setup"],
+    "repo": ["setup", "check"],
 }
 
 
@@ -93,7 +94,7 @@ ROUTES: dict[str, Callable[[str, list[str], Path], dict[str, Any]]] = {
         release.execute(argv, cwd) if (argv := release_argv(verb, rest)) is not None else usage("unknown arguments")
     ),
     "gate": gate_argv,
-    "repo": lambda _verb, rest, cwd: setup.execute(rest, cwd, version()),
+    "repo": lambda verb, rest, cwd: setup.execute(rest, cwd, version(), check=verb == "check"),
 }
 
 
@@ -135,8 +136,9 @@ def pinned(root: Path) -> dict[str, Any] | None:
     return refusal(
         "version_mismatch",
         f"{settings.FILE} pins caliper {pin}; this is caliper {version()}.",
-        f"Install the pinned one: uv tool install --force {setup.source(pin)}. "
-        "Or, to move the repo to this version, run caliper repo setup and commit what it writes.",
+        f"Run the pinned one: uvx --from {setup.source(pin)} caliper <command>, or install it with uv tool install "
+        f"--force {setup.source(pin)}. Moving the repo to another version is a PR of its own: install that version, "
+        "run caliper repo setup, and commit what it writes.",
     )
 
 
@@ -148,7 +150,7 @@ def execute(argv: list[str], cwd: Path) -> dict[str, Any]:
             root = find_root(cwd)
             if isinstance(root, dict):
                 return root
-            if noun != "repo" and (refused := pinned(root)):
+            if [noun, verb] != ["repo", "setup"] and (refused := pinned(root)):
                 return refused
             return ROUTES[noun](verb, rest, cwd)
         case [noun, *_] if noun in COMMANDS:
@@ -158,6 +160,9 @@ def execute(argv: list[str], cwd: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    result = execute(sys.argv[1:], Path.cwd())
+    try:
+        result = execute(sys.argv[1:], Path.cwd())
+    except Exception as e:  # the caller gets an envelope, never a traceback
+        result = refusal("internal", f"{type(e).__name__}: {e}", "This is a bug in caliper.")
     sys.stdout.write(json.dumps(result, indent=2) + "\n")
     return 0 if result["ok"] else 1

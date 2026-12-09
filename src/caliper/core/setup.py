@@ -9,6 +9,8 @@ written; a file without the mark is the repo's own copy, and is kept. It then se
 Run it again after installing another version, and commit what it changed.
 """
 
+import json
+import os
 import subprocess
 from dataclasses import dataclass
 from importlib.resources import files
@@ -23,7 +25,6 @@ from caliper.releases import commits
 
 REPO_URL = "https://github.com/dima-lurie/caliper"
 MARK = "wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line."
-USAGE = "Run `caliper repo setup`, with no arguments, from inside the repo."
 
 # Each folder of caliper/files, and where its files go in the repo.
 PLACES = {
@@ -38,8 +39,18 @@ EXECUTABLE = {"githooks"}
 
 
 def source(version: str) -> str:
-    """What `uv tool install` takes to install this version of caliper."""
+    """What `uv tool install` and `uvx --from` take to run this version of caliper."""
     return f"git+{REPO_URL}@caliper--v{version}"
+
+
+def resolve(version: str) -> str | None:
+    """The commit of this version's tag, which `repo setup` writes in place of the tag: uv fetches a tag again on
+    every run, a commit only once, so a hook that runs the pinned caliper works offline after the first time."""
+    result = subprocess.run(
+        ["git", "ls-remote", REPO_URL, f"refs/tags/caliper--v{version}"], capture_output=True, text=True, check=False
+    )
+    found = result.stdout.split()
+    return found[0] if result.returncode == 0 and found else None
 
 
 @dataclass(frozen=True)
@@ -104,6 +115,8 @@ def write(root: Path, item: Shipped, text: str) -> str:
         if not marked(current):
             return "kept"
         if current == text:
+            if item.folder in EXECUTABLE:
+                path.chmod(0o755)
             return "unchanged"
     state = "updated" if path.exists() else "written"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,31 +126,90 @@ def write(root: Path, item: Shipped, text: str) -> str:
     return state
 
 
-def execute(argv: list[str], cwd: Path, version: str) -> dict[str, Any]:
+def refusal(error: str, message: str, hint: str) -> dict[str, Any]:
+    return {"ok": False, "error": error, "message": message, "hint": hint}
+
+
+def execute(argv: list[str], cwd: Path, version: str, *, check: bool = False) -> dict[str, Any]:
     try:
-        return run(argv, cwd, version)
+        return run(argv, cwd, version, check=check)
     except Exception as e:  # the caller gets an envelope, never a traceback
-        return {
-            "ok": False,
-            "error": "internal",
-            "message": f"{type(e).__name__}: {e}",
-            "hint": "This is a bug in caliper.",
-        }
+        return refusal("internal", f"{type(e).__name__}: {e}", "This is a bug in caliper.")
 
 
-def run(argv: list[str], cwd: Path, version: str) -> dict[str, Any]:
+def prepare(argv: list[str], cwd: Path, version: str, verb: str) -> tuple[Path, dict[str, str]] | dict[str, Any]:
     if argv:
-        return {"ok": False, "error": "usage", "message": f"Unknown arguments: {argv}.", "hint": USAGE}
+        return refusal("usage", f"Unknown arguments: {argv}.", f"Run `caliper repo {verb}`, with no arguments.")
     try:
         path = settings.find(cwd.resolve())
         release = commits.parse_release(settings.load(path.parent).table(commits.TABLE))
     except settings.SettingsError as e:
         return e.envelope()
     root = path.parent
-    values = {"version": version, "source": source(version), "release_version_file": release.version.file}
+    inside = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=root, capture_output=True, check=False)
+    if inside.returncode != 0:
+        return refusal(
+            "no_git",
+            f"{root} holds {settings.FILE} but is not a git repo.",
+            "Run `git init` there first, or run it in a git repo.",
+        )
+    if folders := [i.target for i in shipped() if (root / i.target).is_dir()]:
+        return refusal(
+            "not_a_file",
+            f"{folders[0]} is a folder, where caliper writes a file.",
+            "Move the folder away, then run the command again.",
+        )
+    commit = resolve(version)
+    if commit is None:
+        return refusal(
+            "no_release",
+            f"caliper {version} has no tag caliper--v{version} at {REPO_URL}, or GitHub cannot be reached.",
+            "Run a released caliper: uv tool install git+" + REPO_URL + "@caliper--v<version>, then run it again.",
+        )
+    # The version file goes into a workflow's YAML; a JSON string is a YAML string, so a path never breaks it.
+    values = {
+        "version": version,
+        "source": f"git+{REPO_URL}@{commit}",
+        "release_version_file": json.dumps(release.version.file),
+    }
+    return path, values
+
+
+def run(argv: list[str], cwd: Path, version: str, *, check: bool) -> dict[str, Any]:
+    prepared = prepare(argv, cwd, version, "check" if check else "setup")
+    if isinstance(prepared, dict):
+        return prepared
+    path, values = prepared
+    root = path.parent
+    if check:
+        return compare(root, values)
     report: dict[str, list[str]] = {"written": [], "updated": [], "unchanged": [], "kept": []}
     for item in shipped():
         report[write(root, item, render(item, values))].append(item.target)
     pinned = pin(path, version)
     subprocess.run(["git", "config", "core.hooksPath", ".githooks"], cwd=root, check=True, capture_output=True)
     return {"ok": True, "version": version, "pinned": pinned, **report}
+
+
+def compare(root: Path, values: dict[str, str]) -> dict[str, Any]:
+    """`caliper repo check`: every file caliper ships is there, and each marked one is what this version writes."""
+    missing, drifted, kept = [], [], []
+    for item in shipped():
+        path = root / item.target
+        if not path.exists():
+            missing.append(item.target)
+            continue
+        current = path.read_text(encoding="utf-8")
+        if not marked(current):
+            kept.append(item.target)
+        elif current != render(item, values) or (item.folder in EXECUTABLE and not os.access(path, os.X_OK)):
+            drifted.append(item.target)
+    if missing or drifted:
+        reply = refusal(
+            "drift",
+            f"{len(missing) + len(drifted)} file(s) caliper {values['version']} writes are not as it writes them.",
+            "Run `caliper repo setup` and commit what it writes; to keep an edited file as the repo's own, delete its "
+            "first line, the mark.",
+        )
+        return {**reply, "missing": missing, "drifted": drifted}
+    return {"ok": True, "version": values["version"], "kept": kept}
