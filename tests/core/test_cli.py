@@ -169,7 +169,7 @@ def test_another_version_is_refused_with_how_to_install_the_pinned_one(
     result = execute(["issue", "next"], repo)
 
     assert result["error"] == "version_mismatch"
-    assert "uv tool install --force git+https://github.com/dima-lurie/caliper@caliper--v99.0.0" in result["hint"]
+    assert "uvx --from git+https://github.com/dima-lurie/caliper@caliper--v99.0.0 caliper" in result["hint"]
     assert calls == []
 
 

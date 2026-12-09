@@ -136,9 +136,10 @@ def pinned(root: Path) -> dict[str, Any] | None:
     return refusal(
         "version_mismatch",
         f"{settings.FILE} pins caliper {pin}; this is caliper {version()}.",
-        f"Run the pinned one: uvx --from {setup.source(pin)} caliper <command>, or install it with uv tool install "
-        f"--force {setup.source(pin)}. Moving the repo to another version is a PR of its own: install that version, "
-        "run caliper repo setup, and commit what it writes.",
+        f"Run the pinned one: uvx --from {setup.source(pin)} caliper <command>; the Claude Code plugin's caliper runs "
+        "it by itself, unless a caliper installed with uv tool install comes first on the PATH (uv tool uninstall "
+        "caliper). Moving the repo to another version is a PR of its own: run that version's caliper repo setup, and "
+        "commit what it writes.",
     )
 
 
