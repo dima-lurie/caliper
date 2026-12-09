@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.jpg" alt="caliper: a vernier caliper drawn as a blueprint" width="280"></p>
+
 # caliper
 
 **Issues, a board, commits and releases, run the same way by you and your AI agent.**
