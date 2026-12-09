@@ -34,8 +34,8 @@ It needs [uv](https://docs.astral.sh/uv/), git and the GitHub CLI, on macOS or L
 1. Install the Claude Code plugin, from the marketplace that also lists [Blueprint](https://github.com/dima-lurie/blueprint):
 
    ```
-   /plugin marketplace add dima-lurie/claude-plugins
-   /plugin install caliper@dima-lurie
+   /plugin marketplace add dima-lurie/toolbox
+   /plugin install caliper@toolbox
    ```
 
    It puts `caliper` on the agent's PATH, running the release the repo pins (the latest, before the first `repo setup`), and adds a skill that tells the agent how to work with it. Without Claude Code, install a release: `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`. The hooks and workflows `repo setup` writes run the version the repo pins through `uvx`, so each checkout runs its own pin.
