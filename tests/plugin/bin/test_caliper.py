@@ -14,6 +14,13 @@ python3 -c 'import json, sys; print(json.dumps({"ok": True, "argv": sys.argv[1:]
 exit "${FAKE_STATUS:-0}"
 """
 SILENT_UVX = "#!/bin/sh\necho 'error: failed to fetch' >&2\nexit 2\n"
+COMMIT = "c" * 40
+# A git whose ls-remote finds every tag at COMMIT, and logs each call; FAKE_NO_TAG makes it find none.
+FAKE_GIT = f"""#!/bin/sh
+echo "$*" >> "$HOME/git.log"
+[ -n "$FAKE_NO_TAG" ] && exit 2
+printf '%s\\t%s\\n' {COMMIT} "$3"
+"""
 
 
 def tool(folder: Path, name: str, text: str) -> None:
@@ -24,6 +31,7 @@ def tool(folder: Path, name: str, text: str) -> None:
 
 def run(cwd: Path, bin_dir: Path | None, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
     path = "/usr/bin:/bin" if bin_dir is None else f"{bin_dir}{os.pathsep}/usr/bin:/bin"
+    env.setdefault("XDG_CACHE_HOME", "")
     return subprocess.run(
         ["sh", str(LAUNCHER), *args],
         cwd=cwd,
@@ -38,6 +46,7 @@ def run(cwd: Path, bin_dir: Path | None, *args: str, **env: str) -> subprocess.C
 def uvx(tmp_path: Path) -> Path:
     bin_dir = tmp_path / "bin"
     tool(bin_dir, "uvx", FAKE_UVX)
+    tool(bin_dir, "git", FAKE_GIT)
     return bin_dir
 
 
@@ -46,7 +55,7 @@ def called(result: subprocess.CompletedProcess[str]) -> list[str]:
     return json.loads(result.stdout)["argv"]
 
 
-def test_it_runs_the_release_the_repo_pins_with_the_arguments(tmp_path: Path, uvx: Path) -> None:
+def test_it_runs_the_release_the_repo_pins_by_its_commit_with_the_arguments(tmp_path: Path, uvx: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / ".caliper.toml").write_text('[repo]\nowner = "o"\n\n[caliper]\n# the pin\nversion = "1.2.3"\n')
@@ -54,9 +63,52 @@ def test_it_runs_the_release_the_repo_pins_with_the_arguments(tmp_path: Path, uv
     argv = called(run(repo, uvx, "issue", "start", "7", "a b"))
 
     assert argv == [
-        "--quiet", "--from", "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3", "caliper",
+        "--quiet", "--from", f"git+https://github.com/dima-lurie/caliper@{COMMIT}", "caliper",
         "issue", "start", "7", "a b",
     ]  # fmt: skip
+    assert "refs/tags/caliper--v1.2.3" in (repo / "git.log").read_text()
+
+
+def test_the_commit_is_looked_up_once_per_version(tmp_path: Path, uvx: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".caliper.toml").write_text('[caliper]\nversion = "1.2.3"\n')
+
+    for _ in range(3):
+        assert f"git+https://github.com/dima-lurie/caliper@{COMMIT}" in called(run(repo, uvx))
+
+    assert len((repo / "git.log").read_text().splitlines()) == 1
+
+
+def test_when_the_commit_cannot_be_found_it_runs_the_tag(tmp_path: Path, uvx: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".caliper.toml").write_text('[caliper]\nversion = "1.2.3"\n')
+
+    argv = called(run(repo, uvx, FAKE_NO_TAG="1"))
+
+    assert "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3" in argv
+    assert not (repo / ".cache" / "caliper" / "caliper--v1.2.3").exists()  # a miss is not kept
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '[caliper]\r\nversion = "0.9.0"\r\n',  # CRLF
+        "[caliper]\nversion = '0.9.0'\n",  # a literal string
+        '[ caliper ]  # spaced\nversion="0.9.0"\n',
+        '["caliper"]\n\tversion = "0.9.0"  # quoted name, a tab\n',
+        '[gate]\nunset = [\n  "A",\n]\n\n[caliper]\nversion = "0.9.0"\n',  # after a multi-line array
+    ],
+)
+def test_it_reads_the_pin_however_the_table_is_written(tmp_path: Path, uvx: Path, text: str) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".caliper.toml").write_bytes(text.encode())
+
+    called(run(repo, uvx))
+
+    assert "refs/tags/caliper--v0.9.0" in (repo / "git.log").read_text()
 
 
 def test_it_reads_the_pin_from_a_folder_below_the_root(tmp_path: Path, uvx: Path) -> None:
@@ -64,7 +116,9 @@ def test_it_reads_the_pin_from_a_folder_below_the_root(tmp_path: Path, uvx: Path
     (repo / "a" / "b").mkdir(parents=True)
     (repo / ".caliper.toml").write_text('[caliper]\nversion = "0.9.0"\n')
 
-    assert "git+https://github.com/dima-lurie/caliper@caliper--v0.9.0" in called(run(repo / "a" / "b", uvx))
+    called(run(repo / "a" / "b", uvx))
+
+    assert "refs/tags/caliper--v0.9.0" in (repo / "a" / "b" / "git.log").read_text()
 
 
 @pytest.mark.parametrize(
@@ -116,3 +170,9 @@ def test_when_uvx_gives_no_reply_it_answers_in_the_envelope(tmp_path: Path) -> N
 
 def test_the_launcher_is_executable() -> None:
     assert os.access(LAUNCHER, os.X_OK)
+
+
+@pytest.mark.parametrize("name", ["LICENSE", "NOTICE"])
+def test_the_plugin_carries_the_repos_license_files(name: str) -> None:
+    root = LAUNCHER.parents[2]
+    assert (root / "plugin" / name).read_bytes() == (root / name).read_bytes()

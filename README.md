@@ -38,15 +38,17 @@ Paste these into Claude Code:
 
 - Runs on macOS and Linux, and needs [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. Windows is not supported.
 - The plugin puts `caliper` on the agent's PATH, running the release the repo pins in `.caliper.toml` (the latest, before the first setup), and adds a skill, `/caliper:caliper`, that tells the agent how to work with it.
-- Without Claude Code, install a release as a tool: `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`.
+- Without Claude Code, run a release with uv: `uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper`, or install it as a tool with `uv tool install`. Not both a tool and the plugin: the tool comes first on the PATH, and then a repo pinned to another version refuses to run.
 
 ## Start a repo
+
+The repo must be a git repo with a GitHub remote, a GitHub Project of the same account, and a uv project: the gate runs ruff, ty, pytest and coverage through `uv run --locked`. If it is not one yet, run `uv init` and `uv add --dev ruff ty pytest coverage` first, and put their settings in `pyproject.toml`, as [caliper's own](pyproject.toml) does.
 
 1. Copy [`.caliper.example.toml`](.caliper.example.toml) to `.caliper.toml` at the root of the repo, and fill it in.
 2. Run `caliper repo setup` from inside the repo. It writes the hooks, the workflows, the issue forms, the PR template and the contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Commit what it wrote.
 3. Import the contracts from the repo's `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`; `agent-contracts/issue-forms.md` is read on demand.
 
-A file `repo setup` wrote carries a mark on its first line. To keep your own copy of one, edit it and delete that line: `repo setup` then leaves it alone. `caliper repo check`, which the pre-commit hook runs, refuses while a marked file differs from what the pinned version writes. To move to another version, run `caliper repo setup` with it, in a PR of its own. The hooks and workflows run the pinned version through `uvx`, so each checkout runs its own pin.
+A file `repo setup` wrote carries a mark on its first line. To keep your own copy of one, edit it and delete that line: `repo setup` then leaves it alone. `caliper repo check`, which the pre-commit hook runs, refuses while a marked file differs from what the pinned version writes. To move to another version, run that version's setup in a PR of its own: `uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper repo setup`. The hooks and workflows run the pinned version through `uvx`, so each checkout runs its own pin.
 
 caliper's own repo runs on its last release too: a change to what caliper ships reaches its hooks and workflows when the next release is pinned here.
 

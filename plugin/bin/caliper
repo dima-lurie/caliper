@@ -3,7 +3,8 @@
 # .caliper.toml ([caliper] version), fetched and run by uvx, so every repo runs its own pin. In a repo with no pin
 # yet, such as one about to run `caliper repo setup` for the first time, it runs the latest release.
 # When it cannot run caliper, it answers in caliper's reply envelope.
-SOURCE=git+https://github.com/dima-lurie/caliper
+SOURCE_URL=https://github.com/dima-lurie/caliper
+SOURCE=git+$SOURCE_URL
 
 refuse() {
   printf '{"ok": false, "error": "%s", "message": "%s", "hint": "%s"}\n' "$1" "$2" "$3"
@@ -15,28 +16,49 @@ command -v uvx >/dev/null 2>&1 ||
     "Tell the user to install uv (https://docs.astral.sh/uv/), then run the command again."
 
 # The pin of the first .caliper.toml from here up: the version key of its [caliper] table. caliper itself checks
-# the file; this only picks the release to run.
+# the file; this only picks the release to run. [ \t] rather than a character class, for old awks.
 pin=
 dir=$(pwd -P)
 while :; do
   if [ -f "$dir/.caliper.toml" ]; then
-    pin=$(awk '
-      /^[[:space:]]*\[/ { inside = ($0 ~ /^[[:space:]]*\[caliper\][[:space:]]*(#.*)?$/); next }
-      inside && /^[[:space:]]*version[[:space:]]*=/ {
-        if (match($0, /"[0-9]+\.[0-9]+\.[0-9]+"/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit }
-      }' "$dir/.caliper.toml")
+    pin=$(tr -d '\r' <"$dir/.caliper.toml" | awk '
+      /^[ \t]*\[/ { inside = ($0 ~ /^[ \t]*\[[ \t]*"?caliper"?[ \t]*\][ \t]*(#.*)?$/); next }
+      inside && /^[ \t]*version[ \t]*=/ {
+        if (match($0, /["\047][0-9]+\.[0-9]+\.[0-9]+["\047]/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit }
+      }')
     break
   fi
   [ "$dir" = / ] && break
   dir=$(dirname -- "$dir")
 done
 
-if [ -n "$pin" ]; then ref="caliper--v$pin"; else ref=release; fi
+# A pinned release runs by the commit of its tag: uv fetches a tag again on every run, a commit only once, so after
+# the first run caliper works offline. The commit is looked up once per version and kept in the user's cache.
+# With no pin, the latest release runs, from the branch release, which uv fetches each time.
+ref=release
+if [ -n "$pin" ]; then
+  case ${XDG_CACHE_HOME-} in
+    /*) cache=$XDG_CACHE_HOME/caliper ;;
+    *) cache=$HOME/.cache/caliper ;;
+  esac
+  ref=$(cat "$cache/caliper--v$pin" 2>/dev/null) || ref=
+  case $ref in
+    [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;
+    *)
+      ref=$(git ls-remote "$SOURCE_URL" "refs/tags/caliper--v$pin" 2>/dev/null | cut -f1)
+      if [ -n "$ref" ]; then
+        mkdir -p "$cache" && printf '%s\n' "$ref" >"$cache/caliper--v$pin" || :
+      else
+        ref="caliper--v$pin"  # GitHub cannot be reached, or there is no such tag: uv says which
+      fi ;;
+  esac
+fi
+
 # caliper always prints its reply, so no output means it never got that far, whatever the exit status.
 reply=$(uvx --quiet --from "$SOURCE@$ref" caliper "$@")
 status=$?
 [ -n "$reply" ] ||
   refuse environment "caliper ($ref) stopped without a reply (exit status $status)." \
-    "Show the user the error printed above. If uv could not fetch $SOURCE@$ref, the first run needs network access, and a pinned version needs its tag."
+    "Show the user the error printed above. If uv could not fetch $SOURCE@$ref: the first run of a version, and every run with no pin, needs network access, and a pinned version needs its tag."
 printf '%s\n' "$reply"
 exit "$status"
