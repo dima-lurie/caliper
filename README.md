@@ -1,6 +1,14 @@
 # caliper
 
-[![Tests](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dima-lurie/caliper/badge)](https://scorecard.dev/viewer/?uri=github.com/dima-lurie/caliper)
+**Issues, a board, commits and releases, run the same way by you and your AI agent.**
+
+<div align="center">
+
+[![Tests](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdima-lurie%2Fcaliper%2Fbadges%2Fcoverage.json)](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![Release](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdima-lurie%2Fcaliper%2Frelease%2Fpyproject.toml&query=%24.project.version&prefix=v&label=release&color=blue)](https://github.com/dima-lurie/caliper/releases) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dima-lurie/caliper/badge)](https://scorecard.dev/viewer/?uri=github.com/dima-lurie/caliper)<br>
+![macOS](https://img.shields.io/badge/macOS-supported-success?logo=apple) ![Linux](https://img.shields.io/badge/Linux-supported-success?logo=linux)<br>
+[![License](https://img.shields.io/github/license/dima-lurie/caliper)](LICENSE) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dimalurie)
+
+</div>
 
 A repo's own tooling for working with an AI coding agent: every change starts from an issue and lands through a reviewed PR, a GitHub Project holds the board and the build order, commits are Conventional Commits, a release is cut from them, and a Python gate (ruff, ty, pytest and coverage) runs the same locally and in CI. Each piece comes with the rules, in `agent-contracts/`, that an agent working in the repo follows.
 
