@@ -652,7 +652,7 @@ def test_the_repos_own_release_table_names_its_version_file():
     found = commits.load_release(REPO)
 
     assert (REPO / found.version.file).is_file()
-    assert found.paths == ("src",)
+    assert found.paths == ("src", "plugin")
 
 
 VERSION_TABLE = '{ file = "plugin/v.json", key = "version" }'
