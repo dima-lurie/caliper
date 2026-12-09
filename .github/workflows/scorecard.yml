@@ -1,0 +1,49 @@
+# The OpenSSF Scorecard (https://github.com/ossf/scorecard, issue dima-lurie/blueprint#218): scores the repo's supply-chain practices
+# (pinned actions, token permissions, branch protection, ...), publishes the result to api.scorecard.dev, which
+# the README's badge reads, and uploads the findings to the Security tab (code scanning).
+# It follows the action's own example (ossf/scorecard-action, examples/scorecard.yml). The Scorecard API refuses a
+# published result unless the workflow keeps its rules: no write permission, env or defaults at the top level, and
+# in the job only actions from its approved list. So this file takes no step of its own.
+# main is protected by a ruleset, and no workflow event follows a ruleset's edit, so the Branch-Protection check
+# is refreshed by the next push or the weekly run.
+# Every action is pinned to a commit: this job holds id-token: write.
+name: Scorecard
+
+on:
+  # Keeps the Maintained check current in a week with no push.
+  schedule:
+    - cron: '23 6 * * 1'
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+# No cache access (the example sets it).
+cache-mode: none
+
+jobs:
+  scorecard:
+    runs-on: ubuntu-latest
+    # Scorecard reads the default branch only. On a private repo it cannot publish, and code scanning refuses
+    # the upload, so the job is skipped until the repo is public (dima-lurie/blueprint#140).
+    if: ${{ github.event.repository.default_branch == github.ref_name && !github.event.repository.private }}
+    permissions:
+      security-events: write  # upload the findings to code scanning
+      id-token: write  # sign the result published to api.scorecard.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5  # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+          fail_on_publish_error: true  # a refused result fails the run; the default is a warning and a stale badge
+      - if: ${{ always() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          sarif_file: results.sarif
