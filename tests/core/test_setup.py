@@ -272,14 +272,18 @@ def test_setup_removes_a_marked_file_this_version_no_longer_ships(repo: Path) ->
     gone.write_text(f"# caliper 0.2.0 {MARK}\nname: Retired\n")
     own = repo / ".github" / "workflows" / "mine.yml"
     own.write_text("name: Mine\n")
+    git(repo, "add", "-A")
+    loose = repo / ".github" / "workflows" / "copy.yml"  # marked, but never committed
+    loose.write_text(f"# caliper 0.2.0 {MARK}\nname: Copy\n")
 
-    assert check(repo)["stale"] == [".github/workflows/retired.yml", ".caliper.example.toml"]
+    assert check(repo)["stale"] == [".caliper.example.toml", ".github/workflows/retired.yml"]
     result = execute([], repo, "1.2.3")
 
-    assert result["removed"] == [".github/workflows/retired.yml", ".caliper.example.toml"]
+    assert result["removed"] == [".caliper.example.toml", ".github/workflows/retired.yml"]
     assert not old.exists()
     assert not gone.exists()
     assert own.exists()  # not marked: the repo's own
+    assert loose.exists()  # not tracked: work in progress
     assert check(repo)["ok"] is True
 
 
@@ -287,3 +291,25 @@ def test_no_file_is_written_at_the_root(repo: Path) -> None:
     execute([], repo, "1.2.3")
 
     assert not (repo / ".caliper.example.toml").exists()
+
+
+def test_a_marked_caliper_toml_is_never_removed(repo: Path) -> None:
+    settings_file = repo / ".caliper.toml"
+    settings_file.write_text(f"# caliper 0.2.0 {MARK}\n" + settings_file.read_text())
+    git(repo, "add", "-A")
+
+    result = execute([], repo, "1.2.3")
+
+    assert result["ok"] is True
+    assert result["removed"] == []
+    assert settings_file.exists()
+
+
+def test_a_file_that_is_not_text_is_left_alone(repo: Path) -> None:
+    blob = repo / ".github" / "workflows" / "data.bin"
+    blob.parent.mkdir(parents=True)
+    blob.write_bytes(b"\xff\xfe\x00")
+    git(repo, "add", "-A")
+
+    assert execute([], repo, "1.2.3")["removed"] == []
+    assert blob.exists()

@@ -192,27 +192,40 @@ def run(argv: list[str], cwd: Path, version: str, *, check: bool) -> dict[str, A
     return {"ok": True, "version": version, "pinned": pinned, **report}
 
 
-# Where an earlier version wrote files it no longer ships: the places of today, and the root, which held
-# .caliper.example.toml until 0.3.0.
-OLD_PLACES = (*PLACES.values(), ".")
+# Files an earlier version wrote outside today's places, by name: the root held .caliper.example.toml until 0.3.0.
+RETIRED = (".caliper.example.toml",)
 
 
 def stale(root: Path) -> list[str]:
-    """The files an earlier version wrote, with the mark still on them, that this version no longer ships."""
+    """The files an earlier version wrote, with the mark still on them, that this version no longer ships: in
+    today's places, and the retired names. Only a file git tracks counts, so an uncommitted copy is never lost, and
+    .caliper.toml never does."""
     shipped_now = {item.target for item in shipped()}
-    found = []
-    for place in OLD_PLACES:
+    candidates = [root / name for name in RETIRED]
+    for place in PLACES.values():
         folder = root / place
-        for path in sorted(folder.iterdir()) if folder.is_dir() else []:
-            target = path.relative_to(root).as_posix()
-            if path.is_file() and target not in shipped_now and marked(read(path)):
-                found.append(target)
+        candidates += sorted(folder.iterdir()) if folder.is_dir() else []
+    found = []
+    for path in candidates:
+        target = path.relative_to(root).as_posix()
+        if target in shipped_now or target == settings.FILE or not path.is_file() or not tracked(root, target):
+            continue
+        if marked(read(path)):
+            found.append(target)
     return found
 
 
+def tracked(root: Path, target: str) -> bool:
+    command = ["git", "ls-files", "--error-unmatch", "--", target]
+    result = subprocess.run(command, cwd=root, capture_output=True, check=False)
+    return result.returncode == 0
+
+
 def read(path: Path) -> str:
+    """The first two lines, where the mark would be."""
     try:
-        return path.read_text(encoding="utf-8")
+        with path.open(encoding="utf-8") as file:
+            return file.readline() + file.readline()
     except (OSError, UnicodeDecodeError):
         return ""  # not a file caliper wrote
 
