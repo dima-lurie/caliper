@@ -5,7 +5,7 @@ import pytest
 
 from caliper.core import cli, setup
 from caliper.core.setup import MARK, execute
-from tests.support import git, write_settings
+from tests.support import RELEASE, git, write_settings
 
 pytestmark = pytest.mark.usefixtures("isolated_git", "isolated_claude")
 
@@ -62,8 +62,8 @@ def test_the_placeholders_are_filled_from_the_version_and_the_settings(repo: Pat
     execute([], repo, "1.2.3")
 
     release = (repo / ".github" / "workflows" / "release.yml").read_text()
-    assert "paths: [plugin/.claude-plugin/plugin.json]" in release
-    assert 'uv tool install "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3"' in release
+    assert 'paths: ["plugin/.claude-plugin/plugin.json"]' in release
+    assert 'uvx --from "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3" caliper release publish' in release
     for target in SHIPPED:
         assert "@caliper." not in (repo / target).read_text(), target
 
@@ -142,3 +142,84 @@ def test_a_crash_is_reported_as_internal(repo: Path, monkeypatch: pytest.MonkeyP
 
     assert result["error"] == "internal"
     assert "caliper" in result["hint"]
+
+
+def test_a_version_file_any_path_reads_as_itself_in_the_workflow(repo: Path) -> None:
+    write_settings(repo, '[release]\nname = "x"\npaths = ["p"]\nversion = { file = "my dir/v, #1].json", key = "v" }\n')
+
+    execute([], repo, "1.2.3")
+
+    release = (repo / ".github" / "workflows" / "release.yml").read_text()
+    assert 'paths: ["my dir/v, #1].json"]' in release
+
+
+def test_outside_a_git_repo_it_refuses_before_it_writes(tmp_path: Path) -> None:
+    write_settings(tmp_path)
+
+    result = execute([], tmp_path, "1.2.3")
+
+    assert result["error"] == "no_git"
+    assert not (tmp_path / ".githooks").exists()
+    assert "[caliper]" not in (tmp_path / ".caliper.toml").read_text()
+
+
+def test_a_folder_where_a_file_goes_is_refused_before_it_writes(repo: Path) -> None:
+    (repo / ".githooks" / "pytest").mkdir(parents=True)
+
+    result = execute([], repo, "1.2.3")
+
+    assert result["error"] == "not_a_file"
+    assert ".githooks/pytest" in result["message"]
+    assert not (repo / ".githooks" / "pre-commit").exists()
+
+
+# repo check
+
+
+def check(repo: Path, version: str = "1.2.3") -> dict:
+    return execute([], repo, version, check=True)
+
+
+def test_check_passes_right_after_setup(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+
+    assert check(repo) == {"ok": True, "version": "1.2.3", "kept": []}
+
+
+def test_check_names_a_missing_and_an_edited_marked_file(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+    (repo / ".githooks" / "pytest").unlink()
+    release = repo / ".github" / "workflows" / "release.yml"
+    release.write_text(release.read_text().replace("plugin.json", "other.json"))
+
+    result = check(repo)
+
+    assert result["error"] == "drift"
+    assert result["missing"] == [".githooks/pytest"]
+    assert result["drifted"] == [".github/workflows/release.yml"]
+    assert "caliper repo setup" in result["hint"]
+
+
+def test_check_finds_a_setting_that_moved_since_setup(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+    write_settings(repo, RELEASE.replace("plugin.json", "manifest.json"))
+
+    assert check(repo)["drifted"] == [".github/workflows/release.yml"]
+
+
+def test_check_leaves_the_repos_own_files_alone(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+    ask = repo / ".github" / "ISSUE_TEMPLATE" / "ask.yml"
+    ask.write_text("name: Ask\n# my own\n")
+
+    assert check(repo)["kept"] == [".github/ISSUE_TEMPLATE/ask.yml"]
+
+
+def test_check_against_another_version_finds_every_marked_file_drifted(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+
+    assert set(check(repo, "1.3.0")["drifted"]) == SHIPPED
+
+
+def test_check_takes_no_arguments(repo: Path) -> None:
+    assert execute(["--fix"], repo, "1.2.3", check=True)["error"] == "usage"

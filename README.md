@@ -19,12 +19,14 @@ caliper was split out of [Blueprint](https://github.com/dima-lurie/blueprint), w
 
 It needs [uv](https://docs.astral.sh/uv/), git and the GitHub CLI, on macOS or Linux.
 
-1. Install a release: `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`.
+1. Install a release: `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`. The hooks and workflows `repo setup` writes run the version the repo pins through `uvx`, so each checkout runs its own pin.
 2. Copy `.caliper.example.toml` from this repo to `.caliper.toml` at the root of yours, and fill it in.
 3. Run `caliper repo setup`, from inside the repo. It writes the hooks, workflows, forms, PR template and contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Commit what it wrote.
 4. Import the contracts from your `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`; `agent-contracts/issue-forms.md` is read on demand.
 
-A file `repo setup` wrote carries a mark on its first line. To keep your own copy of one, edit it and delete that line: `repo setup` then leaves it alone. To move to another version, install it and run `caliper repo setup` again.
+A file `repo setup` wrote carries a mark on its first line. To keep your own copy of one, edit it and delete that line: `repo setup` then leaves it alone. `caliper repo check`, which the pre-commit hook runs, refuses while a marked file differs from what the pinned version writes. To move to another version, install it and run `caliper repo setup` again, in a PR of its own.
+
+caliper's own repo runs on its last release too: its hooks and workflows are the ones that release wrote, and a change to what caliper ships reaches them when the next release is pinned here.
 
 `caliper` with no arguments lists the commands. Every command prints one JSON object.
 

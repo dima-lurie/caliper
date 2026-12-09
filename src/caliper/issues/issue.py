@@ -378,7 +378,7 @@ def unsupported(message: str, hint: str | None = None) -> RefusalError:
         message,
         hint=hint
         or f"rerun; if it stays, this Claude Code keeps its session files differently from {CLAUDE_MIN_VERSION}: "
-        "update running_sessions in scripts/issues/issue.py to read them",
+        "update running_sessions in caliper.issues.issue to read them",
     )
 
 

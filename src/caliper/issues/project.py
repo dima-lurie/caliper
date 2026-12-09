@@ -441,7 +441,7 @@ def field_ids(board: Board, view: View) -> list[str]:
         raise RefusalError(
             ErrorCode.UNKNOWN_FIELD,
             f"view {view.name!r} shows fields the project does not have: {', '.join(missing)}",
-            hint="add the field to the project, or remove it from VIEWS in scripts/issues/project.py",
+            hint="add the field to the project, or remove it from VIEWS in caliper.issues.project",
         )
     return [board.fields[f] for f in view.fields]
 

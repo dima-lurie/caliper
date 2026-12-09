@@ -9,5 +9,8 @@ export XDG_CONFIG_HOME
 trap 'rm -rf "$XDG_CONFIG_HOME"' EXIT
 # No local pytest options. .githooks/pytest also clears the repo's own variables, `[gate] unset` in .caliper.toml.
 unset PYTEST_ADDOPTS
+# The caliper the repo pins, run for this checkout alone, so two worktrees on different pins never meet
+# (agent-contracts/core.md E2). uvx fetches it once and keeps it in uv's cache.
+caliper() { uvx --quiet --from "@caliper.source@" caliper "$@"; }
 # No local coverage settings: its config is pyproject.toml's alone.
 for name in $(env | sed -n 's/^\(COVERAGE_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
