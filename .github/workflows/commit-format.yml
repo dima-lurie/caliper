@@ -1,4 +1,4 @@
-# caliper 0.1.1 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# caliper 0.3.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
 # The required check of agent-contracts/releases.md E7 and E8, set in the ruleset protect-main: the PR title,
 # every commit of the PR made under the rule, that a feat or fix PR changes the project (`[release] paths`
 # in .caliper.toml), and that only a release PR (titled chore(release): <version>) changes the version in
@@ -32,7 +32,7 @@ jobs:
       - name: title, commits, feat or fix changes the project, version only in a release PR
         run: |
           reply=$RUNNER_TEMP/reply.json
-          uvx --from "git+https://github.com/dima-lurie/caliper@05a997ef86aa6d4038a88449ba5409479fefa1ce" caliper pr check "$PR" >"$reply" && status=0 || status=$?
+          uvx --from "git+https://github.com/dima-lurie/caliper@e17d43f1763a6457d6d2eb64ad556bf4bae9a98f" caliper pr check "$PR" >"$reply" && status=0 || status=$?
           cat "$reply"
           [[ -s $reply ]] || { echo "::error::caliper pr check gave no reply (exit $status)"; exit 1; }
           # One annotation per problem. %, CR and LF are escaped as workflow commands require, so text
