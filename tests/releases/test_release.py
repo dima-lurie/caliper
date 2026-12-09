@@ -1117,6 +1117,22 @@ def test_a_release_of_a_toml_version_keeps_the_files_comments_and_layout(toml_wo
     assert "`lib--v0.2.0`" in hub.prs[0].body
 
 
+def test_a_release_of_a_uv_project_moves_its_lock_with_the_version(toml_world):
+    hub = FakeHub(origin=toml_world.origin)
+    (toml_world.dev / "pyproject.toml").write_text(
+        PYPROJECT.replace("[tool.x]", 'requires-python = ">=3.12"\n\n[tool.x]')
+    )
+    subprocess.run(["uv", "lock", "--quiet"], cwd=toml_world.dev, check=True)
+    toml_world.land("feat: a function (#2)", path="src/more.py")
+
+    reply = execute(["--level", "minor"], toml_checkout(toml_world), hub)
+
+    assert reply["ok"] is True, reply
+    lock = git(toml_world.origin, "show", f"{reply['branch']}:uv.lock")
+    assert 'name = "lib"\nversion = "0.2.0"' in lock
+    assert git(toml_world.origin, "log", "-1", "--format=%s", reply["branch"]) == "chore(release): 0.2.0"
+
+
 def test_a_change_outside_the_paths_is_nothing_to_release(toml_world):
     hub = FakeHub(origin=toml_world.origin)
     git(toml_world.origin, "tag", "lib--v0.1.0", toml_world.land("chore(release): 0.1.0 (#1)", path="src/x.py"))

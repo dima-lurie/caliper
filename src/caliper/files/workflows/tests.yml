@@ -27,7 +27,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       # The same files a developer runs, pre-commit as a hook and pytest by hand, so local and CI checks cannot drift
       # (agent-contracts/gate.md C4).
-      - run: .githooks/pre-commit  # ruff format, ruff check, ty
+      - run: .githooks/pre-commit  # ruff format, ruff check, ty, caliper repo check
       - run: .githooks/pytest
       # The total of the run above, from the data it leaves; its minimum was already applied there.
       - id: total

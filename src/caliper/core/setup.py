@@ -10,6 +10,7 @@ Run it again after installing another version, and commit what it changed.
 """
 
 import json
+import os
 import subprocess
 from dataclasses import dataclass
 from importlib.resources import files
@@ -38,8 +39,18 @@ EXECUTABLE = {"githooks"}
 
 
 def source(version: str) -> str:
-    """What `uv tool install` takes to install this version of caliper."""
+    """What `uv tool install` and `uvx --from` take to run this version of caliper."""
     return f"git+{REPO_URL}@caliper--v{version}"
+
+
+def resolve(version: str) -> str | None:
+    """The commit of this version's tag, which `repo setup` writes in place of the tag: uv fetches a tag again on
+    every run, a commit only once, so a hook that runs the pinned caliper works offline after the first time."""
+    result = subprocess.run(
+        ["git", "ls-remote", REPO_URL, f"refs/tags/caliper--v{version}"], capture_output=True, text=True, check=False
+    )
+    found = result.stdout.split()
+    return found[0] if result.returncode == 0 and found else None
 
 
 @dataclass(frozen=True)
@@ -104,6 +115,8 @@ def write(root: Path, item: Shipped, text: str) -> str:
         if not marked(current):
             return "kept"
         if current == text:
+            if item.folder in EXECUTABLE:
+                path.chmod(0o755)
             return "unchanged"
     state = "updated" if path.exists() else "written"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -146,8 +159,19 @@ def prepare(argv: list[str], cwd: Path, version: str, verb: str) -> tuple[Path, 
             f"{folders[0]} is a folder, where caliper writes a file.",
             "Move the folder away, then run the command again.",
         )
-    # The version file goes into a workflow's YAML; a JSON string is a YAML string, so any path reads as itself.
-    values = {"version": version, "source": source(version), "release_version_file": json.dumps(release.version.file)}
+    commit = resolve(version)
+    if commit is None:
+        return refusal(
+            "no_release",
+            f"caliper {version} has no tag caliper--v{version} at {REPO_URL}, or GitHub cannot be reached.",
+            "Run a released caliper: uv tool install git+" + REPO_URL + "@caliper--v<version>, then run it again.",
+        )
+    # The version file goes into a workflow's YAML; a JSON string is a YAML string, so a path never breaks it.
+    values = {
+        "version": version,
+        "source": f"git+{REPO_URL}@{commit}",
+        "release_version_file": json.dumps(release.version.file),
+    }
     return path, values
 
 
@@ -178,7 +202,7 @@ def compare(root: Path, values: dict[str, str]) -> dict[str, Any]:
         current = path.read_text(encoding="utf-8")
         if not marked(current):
             kept.append(item.target)
-        elif current != render(item, values):
+        elif current != render(item, values) or (item.folder in EXECUTABLE and not os.access(path, os.X_OK)):
             drifted.append(item.target)
     if missing or drifted:
         reply = refusal(

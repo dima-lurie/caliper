@@ -44,9 +44,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # all of main's history and every tag: the notes and the checks read them
-      # setup-uv runs in a job whose checkout can push, so it gets no token in its environment and no cache that a
-      # PR's run could have written. caliper @caliper.version@ comes from its tag, which caliper's ruleset
-      # protect-release-tags keeps from moving.
+      # This job's token can push. setup-uv, pinned by commit, takes it as its default github-token to fetch uv;
+      # it reads no cache a PR's run could have written, and GH_TOKEN reaches only the steps below that call gh.
+      # caliper @caliper.version@ runs at the commit of its tag, which caliper's ruleset protect-release-tags
+      # keeps from moving.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: false

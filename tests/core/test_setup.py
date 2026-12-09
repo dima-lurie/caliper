@@ -7,9 +7,17 @@ from caliper.core import cli, setup
 from caliper.core.setup import MARK, execute
 from tests.support import RELEASE, git, write_settings
 
-pytestmark = pytest.mark.usefixtures("isolated_git", "isolated_claude")
+pytestmark = pytest.mark.usefixtures("isolated_git", "isolated_claude", "tagged")
 
 SHIPPED = {item.target for item in setup.shipped()}
+REAL_RESOLVE = setup.resolve
+COMMIT = "c" * 40
+
+
+@pytest.fixture
+def tagged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every version has a tag, at COMMIT, without asking GitHub."""
+    monkeypatch.setattr(setup, "resolve", lambda _version: COMMIT)
 
 
 @pytest.fixture
@@ -63,7 +71,7 @@ def test_the_placeholders_are_filled_from_the_version_and_the_settings(repo: Pat
 
     release = (repo / ".github" / "workflows" / "release.yml").read_text()
     assert 'paths: ["plugin/.claude-plugin/plugin.json"]' in release
-    assert 'uvx --from "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3" caliper release publish' in release
+    assert f'uvx --from "git+https://github.com/dima-lurie/caliper@{COMMIT}" caliper release publish' in release
     for target in SHIPPED:
         assert "@caliper." not in (repo / target).read_text(), target
 
@@ -223,3 +231,35 @@ def test_check_against_another_version_finds_every_marked_file_drifted(repo: Pat
 
 def test_check_takes_no_arguments(repo: Path) -> None:
     assert execute(["--fix"], repo, "1.2.3", check=True)["error"] == "usage"
+
+
+def test_check_finds_a_hook_that_lost_its_executable_bit_and_setup_restores_it(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+    hook = repo / ".githooks" / "pre-commit"
+    hook.chmod(0o644)
+
+    assert check(repo)["drifted"] == [".githooks/pre-commit"]
+    assert ".githooks/pre-commit" in execute([], repo, "1.2.3")["unchanged"]
+    assert os.access(hook, os.X_OK)
+
+
+def test_a_version_without_a_tag_is_refused_before_it_writes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(setup, "resolve", lambda _version: None)
+
+    result = execute([], repo, "9.9.9")
+
+    assert result["error"] == "no_release"
+    assert "caliper--v9.9.9" in result["message"]
+    assert not (repo / ".githooks").exists()
+
+
+def test_resolve_reads_the_commit_of_the_versions_tag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    upstream = tmp_path / "caliper"
+    upstream.mkdir()
+    git(upstream, "init", "-q", "-b", "main")
+    git(upstream, "commit", "-q", "--allow-empty", "-m", "chore: start")
+    git(upstream, "tag", "caliper--v1.2.3")
+    monkeypatch.setattr(setup, "REPO_URL", str(upstream))
+
+    assert REAL_RESOLVE("1.2.3") == git(upstream, "rev-parse", "HEAD")
+    assert REAL_RESOLVE("1.2.4") is None

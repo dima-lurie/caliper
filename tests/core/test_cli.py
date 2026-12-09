@@ -27,9 +27,9 @@ def repo(tmp_path: Path) -> Path:
 def recorder(monkeypatch: pytest.MonkeyPatch, module: Any, name: str = "execute") -> list[list[str]]:
     calls: list[list[str]] = []
 
-    def execute(argv: list[str], *_args: Any, **_kwargs: Any) -> dict[str, Any]:
+    def execute(argv: list[str], *_args: Any, **kwargs: Any) -> dict[str, Any]:
         calls.append(argv)
-        return {"ok": True, "ran": argv}
+        return {"ok": True, "ran": argv, **kwargs}
 
     monkeypatch.setattr(module, name, execute)
     return calls
@@ -76,7 +76,11 @@ def test_a_command_goes_to_its_piece(
 ) -> None:
     calls = recorder(monkeypatch, getattr(cli, module))
 
-    assert execute(argv, repo) == {"ok": True, "ran": sent}
+    result = execute(argv, repo)
+
+    assert {k: result[k] for k in ("ok", "ran")} == {"ok": True, "ran": sent}
+    if module == "setup":
+        assert result["check"] is (argv[1] == "check")  # check only reads
     assert calls == [sent]
 
 
