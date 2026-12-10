@@ -1,5 +1,5 @@
 {
-  "description": "At the start of a session, warns when something caliper needs is missing: uv, git and its identity, gh and its login, and, in a repo that uses caliper, git's hooks path, a caliper on the PATH at another version than the pin, and the gh token's project scope. Says nothing when all is well.",
+  "description": "At the start of a session, warns when something caliper needs is missing: uv, git and its identity, gh and its login, and, in a repo that uses caliper, git's hooks path, a caliper on the PATH at another version than the pin, and the gh token's project scope; and, in a repo pinned behind the newest caliper release, says so and tells Claude how the repo moves to it. Says nothing when all is well.",
   "hooks": {
     "SessionStart": [
       {
