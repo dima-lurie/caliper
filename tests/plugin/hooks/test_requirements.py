@@ -274,7 +274,8 @@ def test_a_failed_ask_keeps_the_version_known_before_it(bin_dir: Path, repo: Pat
     os.utime(latest, (0, 0))
 
     assert "caliper: 0.3.0 is out" in note(run(bin_dir, repo, FAKE_OFFLINE="1"))
-    assert asks(bin_dir) == 2
+    assert "caliper: 0.3.0 is out" in note(run(bin_dir, repo, FAKE_OFFLINE="1"))
+    assert asks(bin_dir) == 2  # the failed ask counts as the day's
 
 
 def test_a_hanging_network_is_given_up_on_and_holds_the_session_seconds_only(bin_dir: Path, repo: Path) -> None:
@@ -299,3 +300,38 @@ def test_a_problem_and_a_newer_release_make_one_note(bin_dir: Path, repo: Path) 
     context = reply["hookSpecificOutput"]["additionalContext"]
     assert "help them fix it before work that needs caliper" in context
     assert "caliper repo setup" in context
+
+
+@pytest.mark.parametrize("env", [{"FAKE_TAGS": "0.3.0"}, {"FAKE_OFFLINE": "1"}, {"FAKE_HANG": "1"}])
+def test_the_ask_leaves_only_its_answer_in_the_cache(bin_dir: Path, repo: Path, env: dict[str, str]) -> None:
+    run(bin_dir, repo, None, **env)
+
+    assert sorted(f.name for f in (bin_dir.parent / ".cache" / "caliper").iterdir()) == ["latest", "scope-ok"]
+
+
+@pytest.mark.parametrize("tags", ["1..", "..", "1.2", "v1.2.3"])
+def test_a_tag_that_is_not_a_version_is_passed_over(bin_dir: Path, repo: Path, tags: str) -> None:
+    assert run(bin_dir, repo, FAKE_TAGS=tags) is None
+
+
+def test_a_cached_line_that_is_not_a_version_is_not_shown(bin_dir: Path, repo: Path) -> None:
+    cache = bin_dir.parent / ".cache" / "caliper"
+    cache.mkdir(parents=True)
+    (cache / "latest").write_text('9.9.9" evil\n')
+
+    assert run(bin_dir, repo) is None
+    assert asks(bin_dir) == 0
+
+
+def test_a_cache_that_cannot_be_written_never_silences_the_hook(bin_dir: Path, repo: Path) -> None:
+    cache = bin_dir.parent / ".cache" / "caliper"
+    cache.mkdir(parents=True)
+    cache.chmod(0o555)
+    try:
+        message = note(run(bin_dir, repo, None, FAKE_HOOKS="", FAKE_TAGS="0.3.0"))
+    finally:
+        cache.chmod(0o755)
+
+    assert "git config core.hooksPath .githooks" in message
+    assert "is out" not in message  # with no cache to keep the day's ask, none is made
+    assert asks(bin_dir) == 0
