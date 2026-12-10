@@ -3,6 +3,7 @@ import os
 import shutil
 import stat
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,10 @@ import pytest
 HOOK = Path(__file__).parents[3] / "plugin" / "hooks" / "requirements.sh"
 # The system tools the hook uses, and nothing else: each test adds the fakes it needs, so a tool the machine
 # happens to have (gh is in /usr/bin on GitHub's runners) never reaches the hook.
-SYSTEM_TOOLS = ("sh", "sed", "awk", "tr", "head", "uname", "dirname", "pwd", "find", "mkdir")
+SYSTEM_TOOLS = (
+    "sh", "sed", "awk", "tr", "head", "tail", "sort", "uname", "dirname", "pwd", "find", "mkdir", "touch", "rm",
+    "sleep",
+)  # fmt: skip
 
 GOOD = {
     "uvx": "#!/bin/sh\nexit 0\n",
@@ -19,6 +23,12 @@ case "$*" in
   *core.hooksPath*) echo "${FAKE_HOOKS-.githooks}" ;;
   "var GIT_AUTHOR_IDENT" | "var GIT_COMMITTER_IDENT")
     [ -z "$FAKE_NO_IDENT" ] && echo "Ada <ada@example.com> 0 +0000" || exit 128 ;;
+  "ls-remote --tags https://github.com/dima-lurie/caliper caliper--v*")
+    echo call >> "$HOME/ls-remote.log"
+    [ -n "$FAKE_OFFLINE" ] && exit 128
+    [ -n "$FAKE_HANG" ] && exec sleep 30
+    printf 'f00\trefs/tags/other--v9.9.9\n'
+    for v in ${FAKE_TAGS-}; do printf 'a1\trefs/tags/caliper--v%s\nb2\trefs/tags/caliper--v%s^{}\n' "$v" "$v"; done ;;
 esac
 """,
     "gh": """#!/bin/sh
@@ -62,6 +72,7 @@ def run(bin_dir: Path, cwd: Path, fakes: dict[str, str] | None = None, /, **env:
         timeout=10,
     )
     assert result.returncode == 0, result.stderr
+    assert not result.stderr
     return json.loads(result.stdout) if result.stdout else None
 
 
@@ -76,7 +87,8 @@ def repo(tmp_path: Path) -> Path:
 def note(reply: dict | None) -> str:
     assert reply is not None
     assert reply["hookSpecificOutput"]["hookEventName"] == "SessionStart"
-    assert reply["systemMessage"] in reply["hookSpecificOutput"]["additionalContext"]
+    for line in reply["systemMessage"].splitlines():  # the user's note is the agent's too
+        assert line in reply["hookSpecificOutput"]["additionalContext"]
     return reply["systemMessage"]
 
 
@@ -215,3 +227,75 @@ def test_without_a_cwd_it_checks_its_own_folder(bin_dir: Path, tmp_path: Path) -
 
     assert result.returncode == 0
     assert not result.stdout
+
+
+MOVE = "ask Claude to move the repo to it, in a PR of its own."
+
+
+def asks(bin_dir: Path) -> int:
+    log = bin_dir.parent / "ls-remote.log"
+    return len(log.read_text().splitlines()) if log.exists() else 0
+
+
+def test_a_repo_behind_the_newest_release_is_told_and_the_agent_is_told_how_to_move(bin_dir: Path, repo: Path) -> None:
+    reply = run(bin_dir, repo / "sub", None, FAKE_TAGS="0.1.0 0.2.0 0.10.0 0.3.0")
+
+    message = note(reply)
+    assert message == f"caliper: 0.10.0 is out, and this repo pins 0.2.0: {MOVE}"
+    assert reply is not None
+    context = reply["hookSpecificOutput"]["additionalContext"]
+    assert "do not set aside the task this session was started for, nor start the move unasked" in context
+    assert "caliper issue start <n> <slug>" in context
+    assert "uvx --from git+https://github.com/dima-lurie/caliper@caliper--v0.10.0 caliper repo setup" in context
+    assert "chore: runs on caliper 0.10.0" in context
+    assert "https://github.com/dima-lurie/caliper/releases/tag/caliper--v0.10.0" in context
+
+
+@pytest.mark.parametrize("tags", ["", "0.1.0 0.2.0", "0.1.9"])
+def test_a_repo_at_or_ahead_of_the_newest_release_is_not_told(bin_dir: Path, repo: Path, tags: str) -> None:
+    assert run(bin_dir, repo, FAKE_TAGS=tags) is None
+
+
+def test_the_newest_release_is_asked_at_most_once_a_day(bin_dir: Path, repo: Path) -> None:
+    for _ in range(2):
+        assert "caliper: 0.3.0 is out" in note(run(bin_dir, repo, FAKE_TAGS="0.3.0"))
+    assert asks(bin_dir) == 1
+
+
+def test_offline_it_says_nothing_and_asks_again_only_the_next_day(bin_dir: Path, repo: Path) -> None:
+    for _ in range(2):
+        assert run(bin_dir, repo, FAKE_OFFLINE="1") is None
+    assert asks(bin_dir) == 1
+
+
+def test_a_failed_ask_keeps_the_version_known_before_it(bin_dir: Path, repo: Path) -> None:
+    run(bin_dir, repo, FAKE_TAGS="0.3.0")
+    latest = bin_dir.parent / ".cache" / "caliper" / "latest"
+    os.utime(latest, (0, 0))
+
+    assert "caliper: 0.3.0 is out" in note(run(bin_dir, repo, FAKE_OFFLINE="1"))
+    assert asks(bin_dir) == 2
+
+
+def test_a_hanging_network_is_given_up_on_and_holds_the_session_seconds_only(bin_dir: Path, repo: Path) -> None:
+    started = time.monotonic()
+
+    assert run(bin_dir, repo, FAKE_HANG="1") is None
+    assert time.monotonic() - started < 8
+
+
+def test_outside_a_caliper_repo_the_newest_release_is_not_asked(bin_dir: Path, tmp_path: Path) -> None:
+    assert run(bin_dir, tmp_path, FAKE_TAGS="9.0.0") is None
+    assert asks(bin_dir) == 0
+
+
+def test_a_problem_and_a_newer_release_make_one_note(bin_dir: Path, repo: Path) -> None:
+    reply = run(bin_dir, repo, None, FAKE_HOOKS="", FAKE_TAGS="0.3.0")
+
+    message = note(reply)
+    assert message.startswith("caliper: some of what it needs is missing.\n- git does not run the repo's hooks")
+    assert message.endswith(f"\ncaliper: 0.3.0 is out, and this repo pins 0.2.0: {MOVE}")
+    assert reply is not None
+    context = reply["hookSpecificOutput"]["additionalContext"]
+    assert "help them fix it before work that needs caliper" in context
+    assert "caliper repo setup" in context
