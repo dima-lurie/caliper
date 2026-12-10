@@ -85,6 +85,7 @@ class RefusalError(Exception):
 class CommandFailedError(Exception):
     def __init__(self, argv: list[str], stderr: str) -> None:
         super().__init__(f"{' '.join(argv)}: {stderr.strip()}")
+        self.argv = argv
         self.stderr = stderr
 
 
@@ -96,23 +97,28 @@ def run(argv: list[str], cwd: Path) -> str:
 
 
 RATE_LIMIT = re.compile(r"rate limit", re.IGNORECASE)  # gh says "API rate limit exceeded" or "secondary rate limit"
+SECONDARY = re.compile(r"secondary rate limit", re.IGNORECASE)
 
 
 def rate_limited(e: CommandFailedError, cwd: Path) -> dict[str, Any] | None:
-    """The refusal for a command GitHub turned down for its rate limit, or None for any other failure.
+    """The refusal for a gh command GitHub turned down for its rate limit, or None for any other failure.
 
     Retrying at once spends no less, and GitHub may block a token that keeps going, so the refusal says
-    when to rerun: when the spent budget resets, or after a minute for a secondary limit, as GitHub asks.
+    when to rerun: in a minute for a secondary limit, as GitHub asks, or else when the budget resets. A
+    query is turned down when it costs more than is left, so the budget need not read 0: the one of the
+    GraphQL and REST budgets with the fewest points left is the one spent.
     """
-    if not RATE_LIMIT.search(e.stderr):
+    if e.argv[:1] != ["gh"] or not RATE_LIMIT.search(e.stderr):
         return None
-    when = "in a minute"  # a secondary limit, which leaves the hourly budget as it is
-    try:  # reading the limits costs nothing against them
-        out = run(["gh", "api", "rate_limit", "--jq", "[.resources[] | select(.remaining == 0) | .reset] | max"], cwd)
-        if (reset := out.strip()).isdigit():
-            when = f"after {datetime.fromtimestamp(int(reset), UTC).strftime(ISO)}, when GitHub resets the budget"
-    except CommandFailedError:
-        pass
+    when = "in a minute"
+    if not SECONDARY.search(e.stderr):
+        try:  # reading the limits costs nothing against them
+            resources = json.loads(run(["gh", "api", "rate_limit"], cwd))["resources"]
+            spent = min((resources[r] for r in ("graphql", "core")), key=lambda r: r["remaining"] / r["limit"])
+            reset = datetime.fromtimestamp(int(spent["reset"]), UTC).strftime(ISO)
+            when = f"after {reset}, when GitHub resets the budget"
+        except (CommandFailedError, ValueError, KeyError, TypeError, ZeroDivisionError):
+            when = "after the budget resets"
     return {
         "ok": False,
         "error": ErrorCode.RATE_LIMITED,
@@ -171,7 +177,7 @@ query($owner: String!, $name: String!, $endCursor: String) {
 STATUS_TARGET = """
 query($owner: String!, $name: String!, $number: Int!, $login: String!, $project: Int!) {
   repository(owner: $owner, name: $name) {
-    issue(number: $number) { projectItems(first: 100) { nodes { id project { id } } } }
+    issue(number: $number) { projectItems(first: 100, includeArchived: false) { nodes { id project { id } } } }
   }
   user(login: $login) {
     projectV2(number: $project) {
@@ -261,7 +267,7 @@ class GitHub:
         # prices at hundreds of points a call, whatever the board's size.
         out = self._gh(
             "api", "graphql", "-F", "owner={owner}", "-F", "name={repo}", "-F", f"number={n}",
-            "-F", f"login={self.owner}", "-F", f"project={self.project}", "-f", f"query={STATUS_TARGET}",
+            "-f", f"login={self.owner}", "-F", f"project={self.project}", "-f", f"query={STATUS_TARGET}",
         )  # fmt: skip
         data = json.loads(out)["data"]
         project = data["user"]["projectV2"]
@@ -273,7 +279,7 @@ class GitHub:
         if option is None:
             msg = f"project {self.project} has no Status option {status!r}"
             raise RuntimeError(msg)
-        items = data["repository"]["issue"]["projectItems"]["nodes"]
+        items = [i for i in data["repository"]["issue"]["projectItems"]["nodes"] if i]  # None: a project not readable
         item = next((i for i in items if i["project"]["id"] == project["id"]), None)
         if item is None:
             raise RefusalError(ErrorCode.NOT_ON_PROJECT, f"issue #{n} is not on project {self.project}")

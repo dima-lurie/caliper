@@ -551,7 +551,11 @@ def test_a_failing_gh_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 
 def test_a_rate_limited_gh_is_refused_with_when_to_rerun(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_gh(tmp_path, monkeypatch, {"rate_limit": "1796895153"})  # every other call fails, as GitHub turns it down
+    limits = {"core": {"limit": 5000, "remaining": 4000, "reset": 1796898000}}
+    limits["graphql"] = {"limit": 5000, "remaining": 0, "reset": 1796895153}
+    fake_gh(
+        tmp_path, monkeypatch, {"rate_limit": {"resources": limits}}
+    )  # every other call fails, as GitHub turns it down
     (tmp_path / "fake-bin" / "gh").write_text(
         (tmp_path / "fake-bin" / "gh").read_text().replace("'unexpected call'", "'API rate limit exceeded'")
     )

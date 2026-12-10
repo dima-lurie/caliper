@@ -2089,7 +2089,8 @@ def test_github_set_status_edits_the_issue_item_with_one_read(
 def test_github_set_status_refuses_an_issue_not_on_the_project(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    recorded_gh(monkeypatch, {"api graphql": status_target([("I_other", "P_9")])})  # on another project only
+    # On another project only, and on one the token cannot read, which GitHub answers as null.
+    recorded_gh(monkeypatch, {"api graphql": status_target([("I_other", "P_9")]).replace("[", "[null, ", 1)})
 
     with pytest.raises(RefusalError) as e:
         GitHub(Path(), SETTINGS).set_status(99, "In Progress")
@@ -2112,40 +2113,59 @@ def test_github_set_status_names_a_missing_status_field(monkeypatch: pytest.Monk
         GitHub(Path(), SETTINGS).set_status(10, "Todo")
 
 
-def rate_limited_gh(monkeypatch: pytest.MonkeyPatch, said: str, reset: str) -> None:
-    """GitHub turns down the command with what gh says, and gh api rate_limit answers with reset."""
+def limits(graphql: int, core: int = 4000) -> str:
+    """What gh api rate_limit answers: the points left of each budget, and when each resets."""
+    return json.dumps({
+        "resources": {
+            "core": {"limit": 5000, "remaining": core, "reset": 1796898000},
+            "graphql": {"limit": 5000, "remaining": graphql, "reset": 1796895153},
+            "search": {"limit": 30, "remaining": 0, "reset": 1796891000},
+        }
+    })  # fmt: skip
+
+
+def rate_limited_gh(monkeypatch: pytest.MonkeyPatch, said: str, answer: str | None) -> None:
+    """GitHub turns down the command with what gh says, and gh api rate_limit answers, or fails when None."""
+
+    real = issue.run
 
     def fake_run(argv: list[str], cwd: Path) -> str:
-        if argv[1:3] == ["api", "rate_limit"]:
-            if reset == "fails":
-                raise issue.CommandFailedError(argv, "HTTP 502")
-            return reset
+        if argv[0] != "gh":
+            return real(argv, cwd)
+        if argv[1:3] == ["api", "rate_limit"] and answer is not None:
+            return answer
         raise issue.CommandFailedError(argv, said)
 
     monkeypatch.setattr(issue, "run", fake_run)
 
 
+PRIMARY = "GraphQL: API rate limit already exceeded for user ID 1."
+
+
 @pytest.mark.parametrize(
-    ("reset", "when"),
+    ("said", "answer", "when"),
     [
-        ("1796895153\n", "after 2026-12-10T09:32:33Z"),  # the hourly budget is spent
-        ("null\n", "in a minute"),  # a secondary limit: every budget has points left
-        ("fails", "in a minute"),
+        (PRIMARY, limits(0), "after 2026-12-10T09:32:33Z"),  # the hourly GraphQL budget is spent
+        (PRIMARY, limits(40), "after 2026-12-10T09:32:33Z"),  # a query cost more than the 40 points left
+        ("HTTP 403: API rate limit exceeded for user ID 1.", limits(3000, 0), "after 2026-12-10T10:20:00Z"),
+        ("HTTP 403: You have exceeded a secondary rate limit.", limits(3000), "in a minute"),
+        (PRIMARY, None, "after the budget resets"),  # the limits could not be read
     ],
 )
 def test_a_rate_limited_command_is_refused_with_when_to_rerun(
-    world: World, monkeypatch: pytest.MonkeyPatch, reset: str, when: str
+    world: World, monkeypatch: pytest.MonkeyPatch, said: str, answer: str | None, when: str
 ) -> None:
-    rate_limited_gh(monkeypatch, "GraphQL: API rate limit already exceeded for user ID 1.", reset)
+    rate_limited_gh(monkeypatch, said, answer)
+
     result = execute(["next"], world.main, GitHub(world.main, SETTINGS))
 
     assert result["error"] == "rate_limited"
-    assert "API rate limit" in result["message"]
+    assert said in result["message"]
     assert result["hint"].startswith(f"rerun {when}")
 
 
 def test_another_failure_of_gh_is_not_read_as_a_rate_limit(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    rate_limited_gh(monkeypatch, "HTTP 404: Not Found", "1796895153")
+    rate_limited_gh(monkeypatch, "HTTP 404: Not Found", limits(0))
     assert execute(["next"], world.main, GitHub(world.main, SETTINGS))["error"] == "command_failed"
 
 
