@@ -550,6 +550,23 @@ def test_a_failing_gh_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert "unexpected call" in reply["message"]
 
 
+def test_a_rate_limited_gh_is_refused_with_when_to_rerun(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_gh(tmp_path, monkeypatch, {"rate_limit": "1796895153"})  # every other call fails, as GitHub turns it down
+    (tmp_path / "fake-bin" / "gh").write_text(
+        (tmp_path / "fake-bin" / "gh").read_text().replace("'unexpected call'", "'API rate limit exceeded'")
+    )
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "caliper", "project", "sync"],
+        cwd=tmp_path, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+
+    assert proc.returncode == 1
+    reply = json.loads(proc.stdout)
+    assert reply["error"] == "rate_limited"
+    assert reply["hint"].startswith("rerun after 2026-12-10T09:32:33Z")
+
+
 def test_a_bad_settings_file_is_refused_naming_its_key(tmp_path: Path) -> None:
     (tmp_path / ".caliper.toml").write_text('[repo]\nowner = "octocat"\nproject = 0\n')
 

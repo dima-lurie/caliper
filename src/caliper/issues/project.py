@@ -535,7 +535,7 @@ def execute(argv: list[str], cwd: Path, gh: GitHub | None = None) -> dict[str, A
     except settings.SettingsError as e:
         return e.envelope()
     except issue.CommandFailedError as e:
-        return {"ok": False, "error": ErrorCode.COMMAND_FAILED, "message": str(e)}
+        return issue.rate_limited(e, cwd) or {"ok": False, "error": ErrorCode.COMMAND_FAILED, "message": str(e)}
     except KeyboardInterrupt:
         return {"ok": False, "error": ErrorCode.INTERRUPTED, "message": "interrupted"}
     except Exception as e:  # the caller gets an envelope, never a traceback
