@@ -1,9 +1,12 @@
 #!/bin/sh
 # Claude Code runs this at the start of a session. It checks what caliper needs and, when something is missing,
 # shows the user one note and tells Claude the same, each line with its fix; when all is well it prints nothing.
+# In a repo pinned behind the newest caliper release it also says so, and tells Claude how the repo moves to it.
 # It never fails the session: every exit is 0. It needs only the shell and POSIX tools, and reaches the network only
-# inside a repo that uses caliper, for the gh token's scopes, at most once a day.
+# inside a repo that uses caliper, for the gh token's scopes and the newest release, each at most once a day.
+SOURCE_URL=https://github.com/dima-lurie/caliper
 problems=
+update=
 add() { problems="$problems
 - $1"; }
 
@@ -43,17 +46,18 @@ if [ -f "$root/.caliper.toml" ]; then
   if [ -n "$git" ] && [ "$(git -C "$root" config core.hooksPath)" != .githooks ]; then
     add "git does not run the repo's hooks, so commits go unchecked: run git config core.hooksPath .githooks in $root."
   fi
+  # The pin, read as the plugin's caliper reads it.
+  pin=$(tr -d '\r' <"$root/.caliper.toml" | awk '
+    /^[ \t]*\[/ { inside = ($0 ~ /^[ \t]*\[[ \t]*"?caliper"?[ \t]*\][ \t]*(#.*)?$/); next }
+    inside && /^[ \t]*version[ \t]*=/ {
+      if (match($0, /["\047][0-9]+\.[0-9]+\.[0-9]+["\047]/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit }
+    }')
   # A caliper ahead of the plugin's on the PATH runs whatever version it is: only one at another version than the
-  # repo pins makes a command refuse. The pin is read as the plugin's caliper reads it.
+  # repo pins makes a command refuse.
   found=$(command -v caliper 2>/dev/null)
   case $found in
     "" | "${CLAUDE_PLUGIN_ROOT:-/nonexistent}"/bin/caliper) ;;
     *)
-      pin=$(tr -d '\r' <"$root/.caliper.toml" | awk '
-        /^[ \t]*\[/ { inside = ($0 ~ /^[ \t]*\[[ \t]*"?caliper"?[ \t]*\][ \t]*(#.*)?$/); next }
-        inside && /^[ \t]*version[ \t]*=/ {
-          if (match($0, /["\047][0-9]+\.[0-9]+\.[0-9]+["\047]/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit }
-        }')
       have=$(cd "$root" && "$found" 2>/dev/null | sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' | head -n 1)
       if [ -n "$pin" ] && [ "$have" != "$pin" ]; then
         add "the caliper first on the PATH ($found) is ${have:-of unknown version}, and this repo pins $pin, so its commands refuse to run: remove it (uv tool uninstall caliper) and let the plugin's run the pin."
@@ -63,16 +67,65 @@ if [ -f "$root/.caliper.toml" ]; then
   if [ -n "$gh" ] && [ -z "$(find "$cache/scope-ok" -mtime -1 2>/dev/null)" ]; then
     scopes=$(gh api -i user 2>/dev/null | tr -d '\r' | sed -n 's/^[Xx]-[Oo][Aa]uth-[Ss]copes: *//p')
     case ", $scopes," in
-      ", ," | *", project,"* | *" project,"*) mkdir -p "$cache" 2>/dev/null && : >"$cache/scope-ok" 2>/dev/null ;;
+      ", ," | *", project,"* | *" project,"*) mkdir -p "$cache" 2>/dev/null && { touch "$cache/scope-ok"; } 2>/dev/null ;;
       *) add "the gh token lacks the project scope, so the board cannot be read or moved: run gh auth refresh -s project." ;;
     esac
   fi
 fi
 
-[ -n "$problems" ] || exit 0
+# The newest release, from the tags of caliper's repo: git, not the GitHub API, so it spends no API budget. Asked at
+# most once a day, failed or not, and given 5 seconds, so a slow or missing network never holds the session; a failed
+# ask keeps the version cached before it. The ask is a file in the cache, so a killed git leaves no pipe open.
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)" = "$2" ]; }
+if [ -f "$root/.caliper.toml" ] && [ -n "$git" ] && [ -n "$pin" ]; then
+  if [ -z "$(find "$cache/latest" -mtime -1 2>/dev/null)" ] && mkdir -p "$cache" 2>/dev/null && [ -w "$cache" ]; then
+    asked=$cache/latest.$$
+    {  # 2>/dev/null: a shell reports the timer it killed
+      GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -oBatchMode=yes' git ls-remote --tags "$SOURCE_URL" 'caliper--v*' >"$asked" 2>/dev/null </dev/null &
+      ask=$!
+      (sleep 5 && kill "$ask") >/dev/null 2>&1 &
+      timer=$!
+      wait "$ask" && newest=$(sed -n 's|.*refs/tags/caliper--v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' "$asked" |
+        sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1) || newest=
+      kill "$timer"
+      wait "$timer"
+    } 2>/dev/null
+    rm -f "$asked"
+    # A write that fails is let be (a file the user cannot write): touch, not a redirection on ':', whose failure
+    # would end the shell. A folder that cannot be written is never asked from, so it cannot ask every session.
+    if [ -n "$newest" ]; then
+      { printf '%s\n' "$newest" >"$cache/latest"; } 2>/dev/null
+    else
+      { touch "$cache/latest"; } 2>/dev/null
+    fi
+  fi
+  latest=$(head -n 1 "$cache/latest" 2>/dev/null | sed -n '/^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$/p')
+  if [ -n "$latest" ] && newer "$pin" "$latest"; then
+    update="$latest is out, and this repo pins $pin: ask Claude to move the repo to it, in a PR of its own."
+  fi
+fi
+
+[ -n "$problems$update" ] || exit 0
 # Into JSON: escape backslashes, quotes and tabs, and join the lines with \n.
-text=$(printf 'caliper: some of what it needs is missing.%s' "$problems" |
-  sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }')
-printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s The user was shown this note when the session started; help them fix it before work that needs caliper."}}\n' \
-  "$text" "$text"
+json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'; }
+message=
+context=
+if [ -n "$problems" ]; then
+  message="caliper: some of what it needs is missing.$problems"
+  context="$message
+The user was shown this note when the session started; help them fix it before work that needs caliper."
+fi
+if [ -n "$update" ]; then
+  message="${message:+$message
+}caliper: $update"
+  context="${context:+$context
+}caliper: $update
+The user was shown this note when the session started. Moving to $latest rewrites the files caliper wrote into the repo, its contracts in agent-contracts/ among them, so when is the user's to decide: tell them once, where it fits, and do not set aside the task this session was started for, nor start the move unasked. When they say to move, that covers the issue, the commit, the push and the PR below; in the repo's main checkout:
+1. File a chore issue for it, as the repo's contracts say, and start it: caliper issue start <n> <slug>.
+2. In its worktree: uvx --from git+$SOURCE_URL@caliper--v$latest caliper repo setup
+3. Read git diff. Most files change only their first line, which names the caliper that wrote them, and the commit caliper runs at; read past those to the rest, agent-contracts/ above all, and the release notes ($SOURCE_URL/releases/tag/caliper--v$latest). Tell the user what the new version changes in the rules.
+4. Commit it all as chore: runs on caliper $latest, push, and open its PR as the repo's contracts say. Quote each changed rule in the PR's body: a change to agent-contracts/ gets the label pr:contract-change and needs the user's approval of its wording."
+fi
+printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
+  "$(json "$message")" "$(json "$context")"
 exit 0
