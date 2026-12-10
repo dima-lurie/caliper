@@ -61,6 +61,7 @@ class ErrorCode(StrEnum):
     UNSUPPORTED_CLAUDE = "unsupported_claude"
     NOT_STARTED = "not_started"
     BAD_PHASE_TITLE = "bad_phase_title"
+    RATE_LIMITED = "rate_limited"
     COMMAND_FAILED = "command_failed"
     INTERRUPTED = "interrupted"
     INTERNAL = "internal"
@@ -84,6 +85,8 @@ class RefusalError(Exception):
 class CommandFailedError(Exception):
     def __init__(self, argv: list[str], stderr: str) -> None:
         super().__init__(f"{' '.join(argv)}: {stderr.strip()}")
+        self.argv = argv
+        self.stderr = stderr
 
 
 def run(argv: list[str], cwd: Path) -> str:
@@ -91,6 +94,37 @@ def run(argv: list[str], cwd: Path) -> str:
     if proc.returncode != 0:
         raise CommandFailedError(argv, proc.stderr or proc.stdout)
     return proc.stdout
+
+
+RATE_LIMIT = re.compile(r"rate limit", re.IGNORECASE)  # gh says "API rate limit exceeded" or "secondary rate limit"
+SECONDARY = re.compile(r"secondary rate limit", re.IGNORECASE)
+
+
+def rate_limited(e: CommandFailedError, cwd: Path) -> dict[str, Any] | None:
+    """The refusal for a gh command GitHub turned down for its rate limit, or None for any other failure.
+
+    Retrying at once spends no less, and GitHub may block a token that keeps going, so the refusal says
+    when to rerun: in a minute for a secondary limit, as GitHub asks, or else when the budget resets. A
+    query is turned down when it costs more than is left, so the budget need not read 0: the one of the
+    GraphQL and REST budgets with the fewest points left is the one spent.
+    """
+    if e.argv[:1] != ["gh"] or not RATE_LIMIT.search(e.stderr):
+        return None
+    when = "in a minute"
+    if not SECONDARY.search(e.stderr):
+        try:  # reading the limits costs nothing against them
+            resources = json.loads(run(["gh", "api", "rate_limit"], cwd))["resources"]
+            spent = min((resources[r] for r in ("graphql", "core")), key=lambda r: r["remaining"] / r["limit"])
+            reset = datetime.fromtimestamp(int(spent["reset"]), UTC).strftime(ISO)
+            when = f"after {reset}, when GitHub resets the budget"
+        except (CommandFailedError, ValueError, KeyError, TypeError, ZeroDivisionError):
+            when = "after the budget resets"
+    return {
+        "ok": False,
+        "error": ErrorCode.RATE_LIMITED,
+        "message": str(e),
+        "hint": f"rerun {when}; gh api rate_limit --jq .resources.graphql shows what is left",
+    }
 
 
 @dataclass(frozen=True)
@@ -134,6 +168,21 @@ query($owner: String!, $name: String!, $endCursor: String) {
     issues(states: OPEN, first: 100, after: $endCursor) {
       nodes { number title comments(last: 100) { totalCount nodes { databaseId body authorAssociation } } }
       pageInfo { hasNextPage endCursor }
+    }
+  }
+}
+"""
+
+# The issue's items on projects, and the project's Status field: what set_status needs, at about one point.
+STATUS_TARGET = """
+query($owner: String!, $name: String!, $number: Int!, $login: String!, $project: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) { projectItems(first: 100, includeArchived: false) { nodes { id project { id } } } }
+  }
+  user(login: $login) {
+    projectV2(number: $project) {
+      id
+      field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
     }
   }
 }
@@ -214,9 +263,15 @@ class GitHub:
         self._gh("issue", "reopen", str(n))
 
     def set_status(self, n: int, status: str) -> None:
-        fields = self._json("project", "field-list", self.project, "--owner", self.owner, "--format", "json")
-        project_id = self._json("project", "view", self.project, "--owner", self.owner, "--format", "json")["id"]
-        status_field = next((f for f in fields["fields"] if f["name"] == "Status"), None)
+        # One small query: gh project item-list reads every item with all its field values, which GitHub
+        # prices at hundreds of points a call, whatever the board's size.
+        out = self._gh(
+            "api", "graphql", "-F", "owner={owner}", "-F", "name={repo}", "-F", f"number={n}",
+            "-f", f"login={self.owner}", "-F", f"project={self.project}", "-f", f"query={STATUS_TARGET}",
+        )  # fmt: skip
+        data = json.loads(out)["data"]
+        project = data["user"]["projectV2"]
+        status_field = project["field"]
         if status_field is None:
             msg = f"project {self.project} has no Status field"
             raise RuntimeError(msg)
@@ -224,25 +279,12 @@ class GitHub:
         if option is None:
             msg = f"project {self.project} has no Status option {status!r}"
             raise RuntimeError(msg)
-        items = self._json(
-            "project",
-            "item-list",
-            self.project,
-            "--owner",
-            self.owner,
-            "--limit",
-            "500",
-            "--format",
-            "json",
-        )["items"]
-        item = next(
-            (i for i in items if i.get("content", {}).get("type") == "Issue" and i["content"].get("number") == n),
-            None,
-        )
+        items = [i for i in data["repository"]["issue"]["projectItems"]["nodes"] if i]  # None: a project not readable
+        item = next((i for i in items if i["project"]["id"] == project["id"]), None)
         if item is None:
             raise RefusalError(ErrorCode.NOT_ON_PROJECT, f"issue #{n} is not on project {self.project}")
         self._gh(
-            "project", "item-edit", "--project-id", project_id, "--id", item["id"],
+            "project", "item-edit", "--project-id", project["id"], "--id", item["id"],
             "--field-id", status_field["id"], "--single-select-option-id", option["id"],
         )  # fmt: skip
 
@@ -1441,7 +1483,7 @@ def execute(argv: list[str], cwd: Path, gh: GitHub | None = None) -> dict[str, A
     except settings.SettingsError as e:
         envelope = e.envelope()
     except CommandFailedError as e:
-        envelope = {"ok": False, "error": ErrorCode.COMMAND_FAILED, "message": str(e)}
+        envelope = rate_limited(e, cwd) or {"ok": False, "error": ErrorCode.COMMAND_FAILED, "message": str(e)}
     except KeyboardInterrupt:
         envelope = {
             "ok": False,

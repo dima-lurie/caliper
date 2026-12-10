@@ -2028,19 +2028,20 @@ def test_github_reads_prs_of_a_branch(monkeypatch: pytest.MonkeyPatch) -> None:
     assert GitHub(Path(), SETTINGS).prs_of_branch("5-x") == [PR(12, "MERGED", "f39d0b8")]
 
 
-PROJECT_OUTPUTS = {
-    "project field-list": """{"fields": [
-        {"id": "F_title", "name": "Title", "type": "ProjectV2Field"},
-        {"id": "F_status", "name": "Status", "type": "ProjectV2SingleSelectField",
-         "options": [{"id": "o_todo", "name": "Todo"}, {"id": "o_prog", "name": "In Progress"}]}
-    ], "totalCount": 2}""",
-    "project view": '{"id": "P_1", "number": 3, "title": "Blueprint"}',
-    "project item-list": """{"items": [
-        {"id": "I_draft", "content": {"type": "DraftIssue", "title": "x"}},
-        {"id": "I_2", "content": {"type": "Issue", "number": 2, "title": "y"}},
-        {"id": "I_10", "content": {"type": "Issue", "number": 10, "title": "z"}}
-    ], "totalCount": 3}""",
-}
+def status_target(items: list[tuple[str, str]], status_field: bool = True) -> str:
+    """What the query of set_status answers: the issue's items, each with its project, and the Status field."""
+    options = [{"id": "o_todo", "name": "Todo"}, {"id": "o_prog", "name": "In Progress"}]
+    nodes = [{"id": i, "project": {"id": p}} for i, p in items]
+    field = {"id": "F_status", "options": options} if status_field else None
+    return json.dumps({
+        "data": {
+            "repository": {"issue": {"projectItems": {"nodes": nodes}}},
+            "user": {"projectV2": {"id": "P_1", "field": field}},
+        }
+    })  # fmt: skip
+
+
+PROJECT_OUTPUTS = {"api graphql": status_target([("I_other", "P_9"), ("I_10", "P_1")])}
 
 
 def test_github_reads_and_writes_comments(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2065,18 +2066,21 @@ def test_github_reads_and_writes_comments(monkeypatch: pytest.MonkeyPatch) -> No
     assert calls[2] == ["gh", "api", "-X", "PATCH", "repos/{owner}/{repo}/issues/comments/12", "-f", "body=bye"]
 
 
-def test_github_set_status_edits_the_issue_item(
+def test_github_set_status_edits_the_issue_item_with_one_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls = recorded_gh(monkeypatch, PROJECT_OUTPUTS)
 
     GitHub(Path(), SETTINGS).set_status(10, "In Progress")
 
-    # Each of the three reads of the project names it by the repo's settings.
-    assert calls[0][:6] == ["gh", "project", "field-list", "7", "--owner", "octocat"]
-    assert calls[1][:6] == ["gh", "project", "view", "7", "--owner", "octocat"]
-    assert calls[2][:6] == ["gh", "project", "item-list", "7", "--owner", "octocat"]
-    assert calls[-1] == [
+    # One read, of the issue's own items and the project the repo's settings name: never the whole board,
+    # which GitHub prices at hundreds of points.
+    [read, edit] = calls
+    assert read[:3] == ["gh", "api", "graphql"]
+    for var in ("owner={owner}", "name={repo}", "number=10", "login=octocat", "project=7"):
+        assert var in read
+    assert "projectItems" in next(a for a in read if a.startswith("query="))
+    assert edit == [
         "gh", "project", "item-edit", "--project-id", "P_1", "--id", "I_10",
         "--field-id", "F_status", "--single-select-option-id", "o_prog",
     ]  # fmt: skip
@@ -2085,7 +2089,8 @@ def test_github_set_status_edits_the_issue_item(
 def test_github_set_status_refuses_an_issue_not_on_the_project(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    recorded_gh(monkeypatch, PROJECT_OUTPUTS)
+    # On another project only, and on one the token cannot read, which GitHub answers as null.
+    recorded_gh(monkeypatch, {"api graphql": status_target([("I_other", "P_9")]).replace("[", "[null, ", 1)})
 
     with pytest.raises(RefusalError) as e:
         GitHub(Path(), SETTINGS).set_status(99, "In Progress")
@@ -2099,6 +2104,69 @@ def test_github_set_status_names_a_missing_option(
 
     with pytest.raises(RuntimeError, match="no Status option 'Blocked'"):
         GitHub(Path(), SETTINGS).set_status(10, "Blocked")
+
+
+def test_github_set_status_names_a_missing_status_field(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded_gh(monkeypatch, {"api graphql": status_target([("I_10", "P_1")], status_field=False)})
+
+    with pytest.raises(RuntimeError, match="no Status field"):
+        GitHub(Path(), SETTINGS).set_status(10, "Todo")
+
+
+def limits(graphql: int, core: int = 4000) -> str:
+    """What gh api rate_limit answers: the points left of each budget, and when each resets."""
+    return json.dumps({
+        "resources": {
+            "core": {"limit": 5000, "remaining": core, "reset": 1796898000},
+            "graphql": {"limit": 5000, "remaining": graphql, "reset": 1796895153},
+            "search": {"limit": 30, "remaining": 0, "reset": 1796891000},
+        }
+    })  # fmt: skip
+
+
+def rate_limited_gh(monkeypatch: pytest.MonkeyPatch, said: str, answer: str | None) -> None:
+    """GitHub turns down the command with what gh says, and gh api rate_limit answers, or fails when None."""
+
+    real = issue.run
+
+    def fake_run(argv: list[str], cwd: Path) -> str:
+        if argv[0] != "gh":
+            return real(argv, cwd)
+        if argv[1:3] == ["api", "rate_limit"] and answer is not None:
+            return answer
+        raise issue.CommandFailedError(argv, said)
+
+    monkeypatch.setattr(issue, "run", fake_run)
+
+
+PRIMARY = "GraphQL: API rate limit already exceeded for user ID 1."
+
+
+@pytest.mark.parametrize(
+    ("said", "answer", "when"),
+    [
+        (PRIMARY, limits(0), "after 2026-12-10T09:32:33Z"),  # the hourly GraphQL budget is spent
+        (PRIMARY, limits(40), "after 2026-12-10T09:32:33Z"),  # a query cost more than the 40 points left
+        ("HTTP 403: API rate limit exceeded for user ID 1.", limits(3000, 0), "after 2026-12-10T10:20:00Z"),
+        ("HTTP 403: You have exceeded a secondary rate limit.", limits(3000), "in a minute"),
+        (PRIMARY, None, "after the budget resets"),  # the limits could not be read
+    ],
+)
+def test_a_rate_limited_command_is_refused_with_when_to_rerun(
+    world: World, monkeypatch: pytest.MonkeyPatch, said: str, answer: str | None, when: str
+) -> None:
+    rate_limited_gh(monkeypatch, said, answer)
+
+    result = execute(["next"], world.main, GitHub(world.main, SETTINGS))
+
+    assert result["error"] == "rate_limited"
+    assert said in result["message"]
+    assert result["hint"].startswith(f"rerun {when}")
+
+
+def test_another_failure_of_gh_is_not_read_as_a_rate_limit(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    rate_limited_gh(monkeypatch, "HTTP 404: Not Found", limits(0))
+    assert execute(["next"], world.main, GitHub(world.main, SETTINGS))["error"] == "command_failed"
 
 
 def test_github_reads_open_phases_with_their_authors(monkeypatch: pytest.MonkeyPatch) -> None:
