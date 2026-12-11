@@ -1,0 +1,61 @@
+# Setup, in detail
+
+The short way is the plugin and `/caliper:init`, as the [README](../README.md) says. This page holds the rest.
+
+## What the plugin does
+
+- It puts `caliper` on the agent's PATH. That `caliper` runs the release the repo pins in `.caliper.toml`, or the latest one before the first setup.
+- It adds two skills. `/caliper:init` sets a repo up. `/caliper:caliper` tells the agent how to work in one.
+- At the start of each session it checks what caliper needs, and shows a note only when something is missing:
+  - uv, git and its identity, gh and its login;
+  - in a caliper repo, the gh token's `project` scope, git's hooks path, and a `caliper` ahead of the plugin's at another version.
+- In a caliper repo pinned behind the newest release, it says so, and tells the agent how the repo moves to it. It looks the newest release up once a day at most.
+
+## Without Claude Code
+
+Run a release with uv:
+
+```
+uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper
+```
+
+Or install it as a tool with `uv tool install`. Not both a tool and the plugin: the tool comes first on the PATH, and then a repo pinned to another version refuses to run.
+
+## Start a repo by hand
+
+`/caliper:init` walks you through these steps, and the GitHub settings after them (labels, merge settings, the rulesets). By hand:
+
+The repo must be a git repo with a GitHub remote, a GitHub Project of the same user account, and a uv project: the gate runs ruff, ty, pytest and coverage through `uv run --locked`. If it is not one yet, run `uv init` and `uv add --dev ruff ty pytest coverage` first, and put their settings in `pyproject.toml`, as [caliper's own](../pyproject.toml) does.
+
+1. Copy [`.caliper.example.toml`](../.caliper.example.toml) to `.caliper.toml` at the root of the repo, and fill it in.
+2. Run `caliper repo setup` from inside the repo. It writes the hooks, the workflows, the issue forms, the PR template and the contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Commit what it wrote.
+3. Import the contracts from the repo's `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`. `agent-contracts/issue-forms.md` is read on demand.
+
+## The files caliper writes
+
+- A file `repo setup` wrote carries a mark on its first line.
+- To keep your own copy of one, edit it and delete that line. `repo setup` then leaves it alone.
+- `caliper repo check`, which the pre-commit hook runs, refuses while a marked file differs from what the pinned version writes.
+
+## Move to another version
+
+Run that version's setup, in a PR of its own, and commit what it changed:
+
+```
+uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper repo setup
+```
+
+The hooks and workflows run the pinned version through `uvx`, so each checkout runs its own pin.
+
+caliper's own repo runs on its last release too: a change to what caliper ships reaches its hooks and workflows when the next release is pinned here.
+
+## Pieces
+
+| Piece | Commands | Rules |
+|---|---|---|
+| core | `caliper`, `caliper repo setup`, `.caliper.toml` | E2 |
+| issue flow | `caliper issue …`, `caliper project sync`, the workflows issue-link, issue-recheck and pr-labels, the forms Ask, Chore and Phase, the PR template | E1, E3 to E6, E9, I1 to I3 |
+| commits and release | `caliper commit check`, `caliper pr check`, `caliper release …`, the workflows commit-format and release | E7, E8 |
+| Python gate | `caliper gate …`, the hooks, the workflow tests | C4 |
+| hygiene | the workflows outsider-forms and lock-own-threads, the forms Proposal and Bug report | none yet |
+| agreements | none | U1 to U8, C7 |
