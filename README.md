@@ -2,7 +2,7 @@
 
 # caliper
 
-**Issues, a board, commits and releases, run the same way by you and your AI agent.**
+**Your AI agent ships through issues, reviewed PRs and releases. No step skipped.**
 
 <div align="center">
 
@@ -12,58 +12,66 @@
 
 </div>
 
-A repo's own tooling for working with an AI coding agent: every change starts from an issue and lands through a reviewed PR, a GitHub Project holds the board and the build order, commits are Conventional Commits, a release is cut from them, and a Python gate (ruff, ty, pytest and coverage) runs the same locally and in CI. Each piece comes with the rules, in `agent-contracts/`, that an agent working in the repo follows.
+## Try it
 
-caliper was split out of [Blueprint](https://github.com/dima-lurie/blueprint), which runs on it. It has one user, its author, and no backward compatibility yet.
+1. **Install the plugin.** Paste into Claude Code:
 
-## Pieces
+   ```
+   /plugin marketplace add dima-lurie/workbench
+   /plugin install caliper@workbench
+   ```
 
-| Piece | Commands | Rules |
-|---|---|---|
-| core | `caliper`, `caliper repo setup`, `.caliper.toml` | E2 |
-| issue flow | `caliper issue …`, `caliper project sync`, the workflows issue-link, issue-recheck and pr-labels, the forms Ask, Chore and Phase, the PR template | E1, E3 to E6, E9, I1 to I3 |
-| commits and release | `caliper commit check`, `caliper pr check`, `caliper release …`, the workflows commit-format and release | E7, E8 |
-| Python gate | `caliper gate …`, the hooks, the workflow tests | C4 |
-| hygiene | the workflows outsider-forms and lock-own-threads, the forms Proposal and Bug report | none yet |
-| agreements | none | U1 to U8, C7 |
+2. **Set up your repo.** Open it in Claude Code and run:
 
-## Install
+   ```
+   /caliper:init
+   ```
 
-Paste these into Claude Code:
+   It walks you through every step, the GitHub settings included, and asks before it changes anything there.
 
-```
-/plugin marketplace add dima-lurie/workbench
-/plugin install caliper@workbench
-```
+3. **Ask for work.** "Start the next issue."
 
-- Runs on macOS and Linux, and needs [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. Windows is not supported.
-- The plugin puts `caliper` on the agent's PATH, running the release the repo pins in `.caliper.toml` (the latest, before the first setup), and adds two skills: `/caliper:init` sets a repo up, and `/caliper:caliper` tells the agent how to work in one.
-- At the start of each session, the plugin checks what caliper needs (uv, git and its identity, gh and its login, and in a caliper repo the gh token's `project` scope, git's hooks path, and a `caliper` ahead of the plugin's at another version) and shows a note only when something is missing. In a caliper repo pinned behind the newest release, it also says so (it looks the newest up once a day at most) and tells the agent how the repo moves to it.
-- Without Claude Code, run a release with uv: `uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper`, or install it as a tool with `uv tool install`. Not both a tool and the plugin: the tool comes first on the PATH, and then a repo pinned to another version refuses to run.
+You now have:
 
-## Start a repo
+- **A board** with a build order, and a Status, Priority and Size for each issue.
+- **Issue forms and a PR template**, so every ask reads the same.
+- **Git hooks**: ruff, ty and the commit message, checked on every commit.
+- **CI on every PR**: tests, coverage, the issue link and the commit format.
+- **A protected `main`**: only a squash-merged PR that passes the checks gets in.
+- **A release workflow**: merge the release PR, get the tag and the GitHub release.
+- **Rules for your agent** in `agent-contracts/`, loaded into every session.
 
-In Claude Code, `/caliper:init` walks you through these steps, the GitHub settings included. By hand:
+Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. The repo is a Python project on GitHub, owned by a user account.
 
-The repo must be a git repo with a GitHub remote, a GitHub Project of the same account, and a uv project: the gate runs ruff, ty, pytest and coverage through `uv run --locked`. If it is not one yet, run `uv init` and `uv add --dev ruff ty pytest coverage` first, and put their settings in `pyproject.toml`, as [caliper's own](pyproject.toml) does.
+## The loop
 
-1. Copy [`.caliper.example.toml`](.caliper.example.toml) to `.caliper.toml` at the root of the repo, and fill it in.
-2. Run `caliper repo setup` from inside the repo. It writes the hooks, the workflows, the issue forms, the PR template and the contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Commit what it wrote.
-3. Import the contracts from the repo's `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`; `agent-contracts/issue-forms.md` is read on demand.
+| You run | You get |
+|---|---|
+| `caliper issue next` | The next issue, from the board's build order. |
+| `caliper issue start 12 fix-login` | A branch, a worktree, and the issue In Progress, claimed by your session. |
+| `caliper issue ready 12` | The reviewed PR handed to you, and the issue In Review. |
+| `caliper issue finish 12` | The branch and worktree removed, and the issue closed. |
+| `caliper release prepare` | A release PR, its version computed from the commits on `main`. |
 
-A file `repo setup` wrote carries a mark on its first line. To keep your own copy of one, edit it and delete that line: `repo setup` then leaves it alone. `caliper repo check`, which the pre-commit hook runs, refuses while a marked file differs from what the pinned version writes. To move to another version, run that version's setup in a PR of its own: `uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper repo setup`. The hooks and workflows run the pinned version through `uvx`, so each checkout runs its own pin.
+`caliper` alone lists every command.
 
-caliper's own repo runs on its last release too: a change to what caliper ships reaches its hooks and workflows when the next release is pinned here.
+## Why it works
 
-`caliper` with no arguments lists the commands. Every command prints one JSON object.
+- **No step is skipped.** A sequence of steps is one command, so none is forgotten.
+- **Built for an agent.** Every command replies with one JSON object. A refusal carries a hint that says what to do instead.
+- **One issue, one session.** A session claims the issue it starts. A second one is refused, and told who holds it.
+- **One gate, everywhere.** ruff, ty, pytest and coverage run on the same config on your laptop and in CI.
+- **Pinned by version.** A repo runs the caliper release it pins. A change reaches it when you move the pin.
+- **Rules with reasons.** Each rule in `agent-contracts/` says what it claims, why, and what enforces it.
 
-## With Blueprint
+## More
 
-[Blueprint](https://github.com/dima-lurie/blueprint), a design-record system, is in the same marketplace, [workbench](https://github.com/dima-lurie/workbench), and runs on caliper. A new project can start with both: install the two plugins, then start the repo as above.
+- [Setup by hand, without Claude Code, and moving to a new version](docs/setup.md)
+- [Every setting in `.caliper.toml`](.caliper.example.toml)
+- [Blueprint](https://github.com/dima-lurie/blueprint), a design-record system, runs on caliper and is in the same marketplace, [workbench](https://github.com/dima-lurie/workbench).
+- Proposals and bug reports are welcome as issues, pull requests are not: [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 
-## Contributing
-
-Proposals and bug reports are welcome as issues; pull requests are not open to others. See [CONTRIBUTING.md](CONTRIBUTING.md), and report a vulnerability privately, as [SECURITY.md](SECURITY.md) says.
+caliper is young. It has one user, its author, and no backward compatibility yet.
 
 ## License
 
