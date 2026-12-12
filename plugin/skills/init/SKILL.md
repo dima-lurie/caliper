@@ -47,7 +47,7 @@ Add this line to the repo's `CLAUDE.md`, creating it if there is none, so every 
 @.caliper/CONTRACTS.md
 ```
 
-The repo's own rules are not caliper's: they stay wherever the repo keeps them (in `CLAUDE.md`, in `.claude/rules/`), never under `.caliper/`, which each version rewrites. This session has not loaded them: read `.caliper/contracts/issues.md` and `.caliper/contracts/issue-forms.md` now, before step 9.
+The repo's own rules are not caliper's: they stay wherever the repo keeps them (in `CLAUDE.md`, in `.claude/rules/`), never under `.caliper/`, which each version rewrites. This session has not loaded caliper's contracts: read `.caliper/contracts/issues.md` and `.caliper/contracts/issue-forms.md` now, before step 9.
 
 ## 7. The first commit, on `main`
 

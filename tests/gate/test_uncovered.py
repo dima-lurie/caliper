@@ -32,7 +32,7 @@ def test_every_file_at_zero_is_named(tmp_path):
     assert reply["ok"] is False
     assert reply["error"] == "uncovered"
     assert reply["uncovered"] == ["b.py", "c.py"]
-    assert "C3" in reply["hint"]
+    assert "Add a test" in reply["hint"]
 
 
 @pytest.mark.parametrize("argv", [[], ["a.json", "b.json"], ["--report", "a.json"]])

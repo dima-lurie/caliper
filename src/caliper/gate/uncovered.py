@@ -75,7 +75,7 @@ def dispatch(argv: list[str]) -> dict[str, Any]:
         raise RefusalError(
             ErrorCode.UNCOVERED,
             f"{len(found)} source file(s) with no line run by the tests.",
-            "Add a test that runs each file through its command (.claude/rules/code.md C3), or delete the file.",
+            "Add a test that runs each file through its command, or delete the file.",
             found,
         )
     return {"files": len(files)}
