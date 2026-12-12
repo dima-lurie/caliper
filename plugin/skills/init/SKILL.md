@@ -37,21 +37,17 @@ Write it at the repo's root, using https://github.com/dima-lurie/caliper/blob/ma
 
 ## 5. `caliper repo setup`
 
-It writes the hooks, the workflows, the issue forms, the PR template and the contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Read what it wrote with the user.
+It writes the hooks, the workflows, the issue forms, the PR template, and the contracts in `.caliper/contracts/` with their index `.caliper/CONTRACTS.md`, pins its version in `.caliper.toml`, and points git at `.githooks/`. Read what it wrote with the user.
 
 ## 6. The contracts in `CLAUDE.md`
 
-Add these lines to the repo's `CLAUDE.md`, creating it if there is none, so every later session loads the rules:
+Add this line to the repo's `CLAUDE.md`, creating it if there is none, so every later session loads the rules through their index, which also names the one read on demand:
 
 ```
-@agent-contracts/core.md
-@agent-contracts/issues.md
-@agent-contracts/releases.md
-@agent-contracts/gate.md
-@agent-contracts/agreements.md
+@.caliper/CONTRACTS.md
 ```
 
-and a line saying `agent-contracts/issue-forms.md` is read before filing an issue. This session has not loaded them: read `agent-contracts/issues.md` and `agent-contracts/issue-forms.md` now, before step 9.
+The repo's own rules are not caliper's: they stay wherever the repo keeps them (in `CLAUDE.md`, in `.claude/rules/`), never under `.caliper/`, which each version rewrites. This session has not loaded caliper's contracts: read `.caliper/contracts/issues.md` and `.caliper/contracts/issue-forms.md` now, before step 9.
 
 ## 7. The first commit, on `main`
 
@@ -92,4 +88,4 @@ With the user's yes, for `<owner>/<repo>`, in this order:
 
 ## 9. The first issue
 
-From here on every change starts from an issue (E1), and lands through a PR from its branch. File it as `agent-contracts/issue-forms.md` says: the form's headings in order, its label, and `--project <the Project's title>`; give it a Priority and a Size on the board (E3), then `caliper project sync`. Then `caliper issue start <n> <slug>` creates its branch and worktree.
+From here on every change starts from an issue (E1), and lands through a PR from its branch. File it as `.caliper/contracts/issue-forms.md` says: the form's headings in order, its label, and `--project <the Project's title>`; give it a Priority and a Size on the board (E3), then `caliper project sync`. Then `caliper issue start <n> <slug>` creates its branch and worktree.

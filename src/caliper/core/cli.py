@@ -1,4 +1,4 @@
-"""caliper, a repo's own tooling (agent-contracts/core.md E2): `caliper <noun> <verb>`, each noun sent to its piece.
+"""caliper, a repo's own tooling (.caliper/contracts/core.md E2): `caliper <noun> <verb>`, each noun sent to its piece.
 
     caliper                               lists the commands
     caliper issue <verb> ...              caliper.issues.issue (E4, E5)

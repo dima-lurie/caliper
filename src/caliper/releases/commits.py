@@ -1,4 +1,4 @@
-"""Check that commit messages and PR titles are Conventional Commits (agent-contracts/releases.md E7).
+"""Check that commit messages and PR titles are Conventional Commits (.caliper/contracts/releases.md E7).
 
     caliper commit check <file>
     caliper pr check <number>

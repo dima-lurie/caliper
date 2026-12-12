@@ -1,6 +1,6 @@
 # Contract: agent ↔ code (caliper)
 
-caliper's own architecture, conventions and how it is tested. The rules it ships to every repo that uses it, this one included, are in the other files here, by piece. Each rule: claim, why, and how it is enforced.
+caliper's own architecture, conventions and how it is tested. The rules it ships to every repo that uses it, this one included, are in `.caliper/contracts/`, by piece. Each rule: claim, why, and how it is enforced.
 
 ## P1. caliper is the package in `src/caliper`, a folder per piece
 
@@ -20,10 +20,10 @@ caliper's own architecture, conventions and how it is tested. The rules it ships
 - A test calls a piece's `execute` (or the CLI's) and asserts on the reply, against a temporary git repo and a fake GitHub, so it holds when the code behind the command is rearranged. The tests of `src/caliper/<piece>/<module>.py` are in `tests/<piece>/test_<module>.py`; a folder of tests holds only those, plus `__init__.py`, and `tests/` also `conftest.py` and `support.py`.
 - Every error code a change introduces a producer for gets a test that produces it. A hook or workflow caliper ships is tested where it can run locally, through the command it calls.
 - **Why:** the reply and the files `repo setup` writes are the contract every repo depends on; the internals are free to change.
-- **Enforced by:** the check `tests` (agent-contracts/gate.md C4). That a code has its test — nothing (judgement).
+- **Enforced by:** the check `tests` (.caliper/contracts/gate.md C4). That a code has its test — nothing (judgement).
 
 ## P4. A change to what caliper does updates the rules it ships in the same PR
 
-- A PR that changes a command, a hook, a workflow or a form caliper ships revises the rule in `src/caliper/files/contracts/` that describes it, and `caliper repo setup` then writes the new text into `agent-contracts/` here too.
-- **Why:** a rule and the check that enforces it land together (agent-contracts/agreements.md U7), and a repo that moves to a new version gets both at once.
+- A PR that changes a command, a hook, a workflow or a form caliper ships revises the rule in `src/caliper/files/contracts/` that describes it, and `caliper repo setup` then writes the new text into `.caliper/contracts/` here too.
+- **Why:** a rule and the check that enforces it land together (.caliper/contracts/agreements.md U7), and a repo that moves to a new version gets both at once.
 - **Enforced by:** nothing (judgement); the review is where a stale rule is caught.

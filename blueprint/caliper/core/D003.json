@@ -1,0 +1,7 @@
+{
+  "id": "D003.01",
+  "title": "No migration code for the move out of agent-contracts/",
+  "statement": "setup does not move or remove files from agent-contracts/; a repo already on caliper removes caliper's marked files there by hand, with a step in the PR and the release notes, and moves any un-marked one itself.",
+  "why": "caliper has one user and a handful of repos, so code carried in every release to migrate them costs more than a manual step (the user's decision, #38).",
+  "topic": "data"
+}

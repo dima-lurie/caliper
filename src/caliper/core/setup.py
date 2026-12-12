@@ -1,10 +1,11 @@
-"""`caliper repo setup`: write the files a repo holds itself, and pin this version (agent-contracts/core.md E2).
+"""`caliper repo setup`: write the files a repo holds itself, and pin this version (.caliper/contracts/core.md E2).
 
 caliper ships, under caliper/files, what a repo must hold in its own tree: the git hooks, the workflows, the issue
-forms, the PR template and the contracts. `repo setup` writes each into the repo with a mark
-on its first line (after a shebang) saying caliper wrote it. A file that is missing or still carries the mark is
-written; a file without the mark is the repo's own copy, and is kept. It then sets `[caliper] version` in
-.caliper.toml to this version, so the repo runs on it, and points git at .githooks/.
+forms, the PR template, and the contracts in .caliper/contracts/ with their index .caliper/CONTRACTS.md, which
+the repo's CLAUDE.md imports; it writes nothing else, so a repo keeps its own rules wherever it likes. `repo setup`
+writes each into the repo with a mark on its first line (after a shebang) saying caliper wrote it. A file that is
+missing or still carries the mark is written; a file without the mark is the repo's own copy, and is kept. It then
+sets `[caliper] version` in .caliper.toml to this version, so the repo runs on it, and points git at .githooks/.
 
 Run it again after installing another version, and commit what it changed.
 """
@@ -32,7 +33,8 @@ PLACES = {
     "workflows": ".github/workflows",
     "ISSUE_TEMPLATE": ".github/ISSUE_TEMPLATE",
     "github": ".github",
-    "contracts": "agent-contracts",
+    "caliper": ".caliper",
+    "contracts": ".caliper/contracts",
 }
 EXECUTABLE = {"githooks"}
 

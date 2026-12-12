@@ -120,11 +120,11 @@ if [ -n "$update" ]; then
 }caliper: $update"
   context="${context:+$context
 }caliper: $update
-The user was shown this note when the session started. Moving to $latest rewrites the files caliper wrote into the repo, its contracts in agent-contracts/ among them, so when is the user's to decide: tell them once, where it fits, and do not set aside the task this session was started for, nor start the move unasked. When they say to move, that covers the issue, the commit, the push and the PR below; in the repo's main checkout:
+The user was shown this note when the session started. Moving to $latest rewrites the files caliper wrote into the repo, its contracts in .caliper/contracts/ among them, so when is the user's to decide: tell them once, where it fits, and do not set aside the task this session was started for, nor start the move unasked. When they say to move, that covers the issue, the commit, the push and the PR below; in the repo's main checkout:
 1. File a chore issue for it, as the repo's contracts say, and start it: caliper issue start <n> <slug>.
 2. In its worktree: uvx --from git+$SOURCE_URL@caliper--v$latest caliper repo setup
-3. Read git diff. Most files change only their first line, which names the caliper that wrote them, and the commit caliper runs at; read past those to the rest, agent-contracts/ above all, and the release notes ($SOURCE_URL/releases/tag/caliper--v$latest). Tell the user what the new version changes in the rules.
-4. Commit it all as chore: runs on caliper $latest, push, and open its PR as the repo's contracts say. Quote each changed rule in the PR's body: a change to agent-contracts/ gets the label pr:contract-change and needs the user's approval of its wording."
+3. Read git diff. Most files change only their first line, which names the caliper that wrote them, and the commit caliper runs at; read past those to the rest, .caliper/contracts/ above all, and the release notes ($SOURCE_URL/releases/tag/caliper--v$latest). Tell the user what the new version changes in the rules.
+4. Commit it all as chore: runs on caliper $latest, push, and open its PR as the repo's contracts say. Quote each changed rule in the PR's body: a change to .caliper/contracts/ or .claude/rules/ gets the label pr:contract-change and needs the user's approval of its wording."
 fi
 printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
   "$(json "$message")" "$(json "$context")"
