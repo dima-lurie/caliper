@@ -1,0 +1,13 @@
+{
+  "name": "Core: the CLI, settings and repo setup",
+  "short_name": "core",
+  "types": [
+    "code"
+  ],
+  "schema_version": 1,
+  "next_number": {
+    "D": 1,
+    "C": 1,
+    "R": 1
+  }
+}

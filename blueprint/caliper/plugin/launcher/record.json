@@ -1,0 +1,13 @@
+{
+  "name": "Plugin launcher and hooks",
+  "short_name": "launcher",
+  "types": [
+    "code"
+  ],
+  "schema_version": 1,
+  "next_number": {
+    "D": 1,
+    "C": 1,
+    "R": 1
+  }
+}

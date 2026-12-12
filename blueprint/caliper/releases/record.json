@@ -1,0 +1,13 @@
+{
+  "name": "Commits and releases",
+  "short_name": "releases",
+  "types": [
+    "code"
+  ],
+  "schema_version": 1,
+  "next_number": {
+    "D": 1,
+    "C": 1,
+    "R": 1
+  }
+}
