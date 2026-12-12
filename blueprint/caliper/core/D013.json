@@ -1,0 +1,8 @@
+{
+  "id": "D013.01",
+  "title": "A refusal is JSON with a hint; a crash is internal",
+  "statement": "A refusal is {ok: false, error, message, hint}, the hint saying what to do instead. A crash is caught and answered as internal, with no traceback. The exit status is 0 for ok and 1 otherwise.",
+  "why": "An agent acts on a code and a hint and is thrown off by free text or a traceback (E2, caliper#3).",
+  "topic": "interface",
+  "section": "failure"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "R003.01",
+  "title": "A template copied once",
+  "statement": "A repo would copy a template of the files once and own them from then on.",
+  "why": "Copies drift apart, and a fix in the template reaches no repo; a version that rewrites its marked files does (E2).",
+  "of": "D009"
+}

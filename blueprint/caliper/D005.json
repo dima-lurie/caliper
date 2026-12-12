@@ -1,0 +1,7 @@
+{
+  "id": "D005.01",
+  "title": "One package, a folder per piece, and a plugin",
+  "statement": "caliper is one Python package with a folder per piece: core, issues, releases and gate, each with a record; and a Claude Code plugin, with a record of its own.",
+  "why": "A piece with clear edges can move to a repo of its own when a repo wants it without the rest; until then one repo is cheaper to release (blueprint#337).",
+  "topic": "components"
+}
