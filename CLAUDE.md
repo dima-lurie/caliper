@@ -10,9 +10,7 @@ This repository keeps its design in Blueprint records in `blueprint/`; they chan
 
 Agent contracts are numbered rules with a why, each binding the agent in one area. They add to the agent's usual way of working and to any personal configuration it runs with, and win where they disagree. Where a rule departs from a practice the agent might otherwise follow, its **Departs from:** line names it.
 
-caliper's own rules:
-
-@agent-contracts/code.md
+caliper's own rules are in `.claude/rules/code.md`, which Claude Code loads by itself.
 
 The rules caliper ships, which `caliper repo setup` writes here as in any repo:
 
