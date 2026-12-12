@@ -12,13 +12,6 @@ Agent contracts are numbered rules with a why, each binding the agent in one are
 
 caliper's own rules are in `.claude/rules/code.md`, which Claude Code loads by itself.
 
-The rules caliper ships, which `caliper repo setup` writes here as in any repo:
+The rules caliper ships, which `caliper repo setup` writes into `.caliper/contracts/` as in any repo, loaded through their index:
 
-@agent-contracts/core.md
-@agent-contracts/issues.md
-@agent-contracts/releases.md
-@agent-contracts/gate.md
-@agent-contracts/agreements.md
-
-Read on demand:
-- `agent-contracts/issue-forms.md` — before filing or editing an issue.
+@.caliper/CONTRACTS.md
