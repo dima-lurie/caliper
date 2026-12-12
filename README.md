@@ -39,7 +39,7 @@ You now have:
 - **CI on every PR**: tests, coverage, the issue link and the commit format.
 - **A protected `main`**: only a squash-merged PR that passes the checks gets in.
 - **A release workflow**: merge the release PR, get the tag and the GitHub release.
-- **Rules for your agent** in `agent-contracts/`, loaded into every session.
+- **Rules for your agent** in `.caliper/contracts/`, loaded into every session.
 
 Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. The repo is a Python project on GitHub, owned by a user account.
 
@@ -62,7 +62,7 @@ Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. 
 - **One issue, one session.** A session claims the issue it starts. A second one is refused, and told who holds it.
 - **One gate, everywhere.** ruff, ty, pytest and coverage run on the same config on your laptop and in CI.
 - **Pinned by version.** A repo runs the caliper release it pins. A change reaches it when you move the pin.
-- **Rules with reasons.** Each rule in `agent-contracts/` says what it claims, why, and what enforces it.
+- **Rules with reasons.** Each rule in `.caliper/contracts/` says what it claims, why, and what enforces it.
 
 ## More
 

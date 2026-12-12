@@ -29,7 +29,7 @@ The repo must be a git repo with a GitHub remote, a GitHub Project of the same u
 
 1. Copy [`.caliper.example.toml`](../.caliper.example.toml) to `.caliper.toml` at the root of the repo, and fill it in.
 2. Run `caliper repo setup` from inside the repo. It writes the hooks, the workflows, the issue forms, the PR template and the contracts, pins its version in `.caliper.toml`, and points git at `.githooks/`. Commit what it wrote.
-3. Import the contracts from the repo's `CLAUDE.md`: `@agent-contracts/core.md`, `@agent-contracts/issues.md`, `@agent-contracts/releases.md`, `@agent-contracts/gate.md` and `@agent-contracts/agreements.md`. `agent-contracts/issue-forms.md` is read on demand.
+3. Import the contracts from the repo's `CLAUDE.md` with one line, `@.caliper/CONTRACTS.md`: the index loads the rest, and names `.caliper/contracts/issue-forms.md`, which is read on demand. The repo's own rules stay wherever it keeps them, outside `.caliper/`.
 
 ## The files caliper writes
 

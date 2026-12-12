@@ -51,8 +51,8 @@ def test_what_it_writes_covers_each_piece(repo: Path) -> None:
         ".github/workflows/tests.yml",
         ".github/ISSUE_TEMPLATE/ask.yml",
         ".github/pull_request_template.md",
-        "agent-contracts/core.md",
-        "agent-contracts/agreements.md",
+        ".caliper/contracts/core.md",
+        ".caliper/contracts/agreements.md",
     ):
         assert (repo / target).is_file(), target
 
@@ -313,3 +313,38 @@ def test_a_file_that_is_not_text_is_left_alone(repo: Path) -> None:
 
     assert execute([], repo, "1.2.3")["removed"] == []
     assert blob.exists()
+
+
+def test_the_contracts_and_their_index_go_under_dot_caliper(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+
+    contracts = sorted(p.name for p in (repo / ".caliper" / "contracts").iterdir())
+    index = (repo / ".caliper" / "CONTRACTS.md").read_text()
+    imported = [line[1:] for line in index.splitlines() if line.startswith("@")]
+    assert imported  # CLAUDE.md loads this file, and it loads the rest
+    for path in imported:  # an import is read from the folder of the file that holds it
+        assert (repo / ".caliper" / path).is_file(), path
+    on_demand = [name for name in contracts if f"contracts/{name}" not in imported]
+    assert on_demand == ["issue-forms.md"]
+    assert ".caliper/contracts/issue-forms.md" in index
+    assert not (repo / "agent-contracts").exists()
+
+
+def test_the_repos_own_rules_are_never_touched_wherever_it_keeps_them(repo: Path) -> None:
+    execute([], repo, "1.2.3")
+    own = {
+        repo / ".claude" / "rules" / "mine.md": "# Mine\n",
+        repo / "agent-contracts" / "core.md": f"<!-- caliper 0.5.0 {MARK} -->\n# an earlier version's copy\n",
+        repo / "agent-contracts" / "code.md": "# the repo's own\n",
+    }
+    for path, text in own.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    git(repo, "add", "-A")
+
+    assert check(repo)["ok"] is True
+    result = execute([], repo, "1.2.3")
+
+    assert result["removed"] == []
+    for path, text in own.items():
+        assert path.read_text() == text, path

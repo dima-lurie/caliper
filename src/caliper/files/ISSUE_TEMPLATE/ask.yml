@@ -1,5 +1,5 @@
 name: Ask
-description: Something the project should do. A frozen snapshot of the ask (agent-contracts/issue-forms.md I1).
+description: Something the project should do. A frozen snapshot of the ask (.caliper/contracts/issue-forms.md I1).
 labels: [ask]
 body:
   - type: markdown
