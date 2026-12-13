@@ -2,6 +2,6 @@
   "id": "D002.01",
   "title": "The skill points at the contracts and the commands",
   "statement": "The skill names the commands and when to run them; the rules stay in the contracts, and the details in each command's reply and hint. Setting up a repo is left to the skill init.",
-  "why": "Restating the rules in the skill would give them two homes that drift; caliper with no arguments lists the commands (caliper#32).",
+  "why": "Each fact keeps one home: caliper with no arguments lists the commands, and the main skill points at init instead of holding its steps (caliper#32).",
   "topic": "scope"
 }
