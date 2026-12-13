@@ -1,0 +1,7 @@
+{
+  "id": "R003.01",
+  "title": "Settings in [tool.caliper] of pyproject.toml",
+  "statement": "caliper would read its settings from a [tool.caliper] table in pyproject.toml.",
+  "why": "Not every repo that uses caliper is a Python project (blueprint#338).",
+  "of": "D016"
+}

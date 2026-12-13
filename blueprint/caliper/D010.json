@@ -1,0 +1,7 @@
+{
+  "id": "D010.01",
+  "title": "The records hold the decisions; the contracts implement them",
+  "statement": "caliper's records hold the decisions behind the rules caliper ships. The contracts in .caliper/contracts/, with the code, are their implementation, and a unit names the rule or the issue it comes from, such as (E4) or (caliper#3).",
+  "why": "The user's decision (#65): the records keep the why apart from the wording each version ships. The way-of-working rules that move to ruler (#56) are left out.",
+  "topic": "conventions"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "D016.01",
+  "title": ".caliper.toml holds a repo's settings, in pyproject's shape",
+  "statement": ".caliper.toml at the repo's root holds [caliper] version, [repo] owner and project, required with no default, and one table per piece that needs settings.",
+  "why": "Facts about the repo in one file, read as pyproject.toml, uv and ruff are, let caliper serve another repo with no change to its code (blueprint#338).",
+  "topic": "data"
+}
