@@ -1,0 +1,7 @@
+{
+  "id": "D002.01",
+  "title": "With no pin, the latest release",
+  "statement": "In a repo with no .caliper.toml yet, such as one about to run caliper repo setup for the first time, the launcher runs the latest release, the branch release.",
+  "why": "The first repo setup writes the pin, so there is none to read before it (caliper#21).",
+  "topic": "scope"
+}

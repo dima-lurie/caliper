@@ -1,0 +1,8 @@
+{
+  "id": "D003.01",
+  "title": "The plugin talks to Claude Code, uv, git and GitHub",
+  "statement": "Claude Code loads the plugin and runs its SessionStart hook; the launcher runs uvx; the hook calls git, gh and git ls-remote on caliper's repo.",
+  "why": "Each is what caliper already needs, so the plugin adds no tool of its own (caliper#24).",
+  "topic": "scope",
+  "section": "context"
+}

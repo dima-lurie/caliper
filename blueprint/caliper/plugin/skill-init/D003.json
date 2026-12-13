@@ -1,0 +1,8 @@
+{
+  "id": "D003.01",
+  "title": "init runs when a repo starts with caliper",
+  "statement": "It runs when the user wants to start using caliper in a repo, or a repo's caliper setup is incomplete.",
+  "why": "An incomplete setup fails in ways the issue flow cannot fix, such as a missing ruleset or label (caliper#32).",
+  "topic": "interface",
+  "section": "trigger"
+}

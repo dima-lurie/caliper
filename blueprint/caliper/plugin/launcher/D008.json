@@ -1,0 +1,7 @@
+{
+  "id": "D008.01",
+  "title": "Network answers are cached a day",
+  "statement": "The token-scope check, once it passes, and the newest release are looked up at most once a day, from a cache in the user's cache folder; the release through git ls-remote, not the GitHub API. Without a writable cache the release note stays silent.",
+  "why": "A session start does not wait on the network each time, and git spends none of the GitHub API budget every session shares (caliper#27, caliper#43).",
+  "topic": "data"
+}

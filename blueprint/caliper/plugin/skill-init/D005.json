@@ -1,0 +1,7 @@
+{
+  "id": "D005.01",
+  "title": "The rulesets come last",
+  "statement": "The steps run in order: requirements, uv project, Project, .caliper.toml, repo setup and the first commit through the hooks, CLAUDE.md, push main, then labels, merge settings, the Actions policy, the rulesets, and the first issue.",
+  "why": "The required checks exist only once main holds what caliper wrote; a ruleset set earlier blocks every merge (caliper#33).",
+  "topic": "flow"
+}

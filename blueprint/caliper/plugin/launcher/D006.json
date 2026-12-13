@@ -1,0 +1,8 @@
+{
+  "id": "D006.01",
+  "title": "The launcher answers in caliper's envelope when it cannot run",
+  "statement": "When uv is missing or caliper gives no reply, bin/caliper prints {ok: false, error, message, hint} itself, so the agent gets the same shape as from any command.",
+  "why": "An agent acts on a code and a hint, even when caliper never started (E2, caliper#21).",
+  "topic": "interface",
+  "section": "failure"
+}

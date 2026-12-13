@@ -1,0 +1,7 @@
+{
+  "id": "D001.01",
+  "title": "bin/caliper runs the release the repo pins",
+  "statement": "The plugin's bin/caliper, on the agent's PATH, finds the first .caliper.toml from the current folder up, reads [caliper] version and runs that release through uvx from its tag.",
+  "why": "Every repo runs its own pin, whatever plugin is installed, and the agent runs caliper the same way the hooks do (E2, caliper#21).",
+  "topic": "purpose"
+}
