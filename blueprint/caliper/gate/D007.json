@@ -1,0 +1,8 @@
+{
+  "id": "D007.01",
+  "title": "A finding is fixed, not silenced",
+  "statement": "A deliberate exception is marked on its line, # noqa: <RULE> - <reason> or # pragma: no cover - <reason>; a hook is never skipped with --no-verify.",
+  "why": "An exception with its reason is reviewed with the line; a skipped hook leaves nothing to review (C4).",
+  "topic": "interface",
+  "section": "failure"
+}

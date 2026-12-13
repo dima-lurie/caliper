@@ -1,0 +1,8 @@
+{
+  "id": "D010.01",
+  "title": "A broken version is skipped by hand",
+  "statement": "When the tests of a release commit fail, nothing is tagged; the version is skipped with a PR titled chore(release): <next version>.",
+  "why": "A tag on a broken commit would reach users; skipping a number costs nothing (E8).",
+  "topic": "interface",
+  "section": "failure"
+}

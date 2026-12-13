@@ -1,0 +1,7 @@
+{
+  "id": "R001.01",
+  "title": "A version bump in every PR",
+  "statement": "Each PR that changes the project would bump the version one step above main's, checked by a required check that reruns when main moves.",
+  "why": "Withdrawn by the user (blueprint#77): users would get an update for every PR, and two PRs taking the same number merge without a conflict.",
+  "of": "D007"
+}

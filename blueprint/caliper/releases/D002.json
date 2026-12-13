@@ -1,0 +1,7 @@
+{
+  "id": "D002.01",
+  "title": "What the repo releases is set in [release]",
+  "statement": "[release] in .caliper.toml names the release's name, the paths that are the project, and the file and key that hold its version. Nothing about one repo is in the code.",
+  "why": "Blueprint releases plugin/ with its version in plugin.json, caliper its package with the version in pyproject.toml; the same code serves both (blueprint#337, #20).",
+  "topic": "scope"
+}

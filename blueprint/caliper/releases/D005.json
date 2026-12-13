@@ -1,0 +1,7 @@
+{
+  "id": "D005.01",
+  "title": "A PR lands under its title, by squash",
+  "statement": "A PR is squash-merged under its title, so the title is the one commit on main the release reads.",
+  "why": "The branch's own commits never reach main, so only the title needs to be right (E7, E6).",
+  "topic": "interface"
+}
