@@ -1,0 +1,7 @@
+{
+  "id": "D009.01",
+  "title": "claim takes over a dormant or gone holder; --force an active one",
+  "statement": "caliper issue claim <n> moves the claim to the running session and keeps the branch and worktree. It takes over a dormant or gone holder; an active one only with --force, and then warns that the old session still runs.",
+  "why": "A stale claim can be cleared without editing a comment by hand, and a live session's claim never without the user's go-ahead (blueprint#98).",
+  "topic": "interface"
+}

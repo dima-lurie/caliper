@@ -1,0 +1,7 @@
+{
+  "id": "D011.01",
+  "title": "caliper issue next names the next issue to start",
+  "statement": "next takes the lowest open phase, its open sub-issues in order, and returns the first not blocked and not held; a split issue is stepped into. With none free it returns null and a skip list saying why, and never moves to a later phase. It writes nothing.",
+  "why": "The next-issue rule is applied by the script, not by an agent remembering it, so a fresh session reads the next step from GitHub (I3, blueprint PR 79).",
+  "topic": "interface"
+}

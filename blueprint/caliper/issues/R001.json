@@ -1,0 +1,7 @@
+{
+  "id": "R001.01",
+  "title": "A heartbeat or an expiry for claims",
+  "statement": "A claim would be refreshed by a heartbeat, or expire after a time, as some locks do.",
+  "why": "Rejected in blueprint#98: a session idle for days can still be resumed, and a heartbeat needs a process running; the machine's own session files say more.",
+  "of": "D008"
+}
