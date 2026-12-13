@@ -1,0 +1,7 @@
+{
+  "id": "D017.01",
+  "title": "Issues follow the shipped forms",
+  "statement": "caliper ships the forms Ask, Chore, Phase, Proposal and Bug report, and the PR template. An issue filed from the CLI uses its form's headings in order and its label.",
+  "why": "Issues read the same whoever filed them, and can later be linted (I2).",
+  "topic": "interface"
+}

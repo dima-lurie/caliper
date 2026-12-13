@@ -1,0 +1,7 @@
+{
+  "id": "D018.01",
+  "title": "Only people with write access count",
+  "statement": "A claim or a phase counts only from someone whose author association is OWNER, MEMBER or COLLABORATOR. outsider-forms.yml labels an outsider's issue on an author-only form a proposal and closes it.",
+  "why": "GitHub cannot limit a form to some people, and an outsider's well-formed comment must never steer the work (E4, I3, blueprint PR 297).",
+  "topic": "interface"
+}

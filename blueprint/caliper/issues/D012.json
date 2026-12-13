@@ -1,0 +1,7 @@
+{
+  "id": "D012.01",
+  "title": "Work is planned as phases with ordered sub-issues",
+  "statement": "A phase is an issue labelled phase, titled Phase <n>: <name>, filed by someone with write access; its sub-issues, in order, are its work, and each phase is blocked by the one before. An open issue without a phase is not scheduled.",
+  "why": "The order is decided once on GitHub, and anyone can read the next step without asking (I3, blueprint PR 66).",
+  "topic": "interface"
+}
