@@ -2,6 +2,6 @@
   "id": "D002.01",
   "title": "The flow covers what its commands and checks do",
   "statement": "The issue flow covers issues, branches, worktrees, claims, PR labels and the board. How a session discusses, reviews or splits work is left to the way-of-working rules (ruler, #56).",
-  "why": "caliper ships only rules about what its tooling does (caliper:D002).",
+  "why": "caliper ships only rules about what its tooling does, not its author's way of working (the user's decision, #56).",
   "topic": "scope"
 }
