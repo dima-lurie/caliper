@@ -1,7 +1,7 @@
 {
   "id": "D002.01",
   "title": "The gate is for Python repos, CI on Linux",
-  "statement": "The gate checks Python with ruff, ty, pytest and coverage, configured in pyproject.toml alone. CI runs on ubuntu-latest only; macOS is checked by the author's use; Windows is not supported.",
-  "why": "Every repo on caliper is Python today; another language gets its own piece when a repo needs it (C4).",
+  "statement": "The gate checks Python with ruff, ty, pytest and coverage. CI runs on ubuntu-latest only; macOS is checked by the author's use; Windows is not supported.",
+  "why": "Its tools are Python's (C4). Linux alone keeps CI simple for the start; a macOS job can be added later (blueprint#197).",
   "topic": "scope"
 }

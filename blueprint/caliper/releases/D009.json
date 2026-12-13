@@ -1,7 +1,7 @@
 {
   "id": "D009.01",
   "title": "Users install from release; 0.x is a pre-release",
-  "statement": "Users install from the branch release, never from main. Before 1.0.0 every GitHub release is a pre-release and never Latest.",
-  "why": "main carries changes under the last released number; release moves only with a release. A 0.x release makes no promise of stability (E8, blueprint PRs 228, 240).",
+  "statement": "Users install from the branch release, moved only when a release PR merges, never from main. Before 1.0.0 every GitHub release is a pre-release and never Latest.",
+  "why": "main carries changes under the last released number (blueprint#77). A 0.x release makes no promise of stability (blueprint PRs 228, 240).",
   "topic": "interface"
 }
