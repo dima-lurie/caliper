@@ -1,4 +1,4 @@
-# CodeQL code scanning (issue dima-lurie/blueprint#264): static analysis of caliper's Python code
+# CodeQL code scanning (issue workbench-agents/blueprint#264): static analysis of caliper's Python code
 # and of the workflows themselves. Its findings land on the Security tab beside the Scorecard's, and on each PR.
 # It follows GitHub's starter workflow (actions/starter-workflows, code-scanning/codeql.yml), with neither
 # language built (build-mode: none), and the starter's read permissions kept (its actions: read and contents: read are

@@ -16,7 +16,7 @@ The short way is the plugin and `/caliper:init`, as the [README](../README.md) s
 Run a release with uv:
 
 ```
-uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper
+uvx --from git+https://github.com/workbench-agents/caliper@caliper--v<version> caliper
 ```
 
 Or install it as a tool with `uv tool install`. Not both a tool and the plugin: the tool comes first on the PATH, and then a repo pinned to another version refuses to run.
@@ -42,7 +42,7 @@ The repo must be a git repo with a GitHub remote, a GitHub Project of the accoun
 Run that version's setup, in a PR of its own, and commit what it changed:
 
 ```
-uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<version> caliper repo setup
+uvx --from git+https://github.com/workbench-agents/caliper@caliper--v<version> caliper repo setup
 ```
 
 The hooks and workflows run the pinned version through `uvx`, so each checkout runs its own pin.

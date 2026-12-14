@@ -1,10 +1,10 @@
 # caliper
 
-A repo's own tooling for working with an AI coding agent, installed by version. Repo: https://github.com/dima-lurie/caliper. Blueprint (https://github.com/dima-lurie/blueprint) runs on it.
+A repo's own tooling for working with an AI coding agent, installed by version. Repo: https://github.com/workbench-agents/caliper. Blueprint (https://github.com/workbench-agents/blueprint) runs on it.
 
 **No backward compatibility while caliper is young.** It has one user, its author. A change may break the files and replies an earlier version made, with no migration path, and such a break is not a breaking change in E7's sense. Until the user says otherwise.
 
-caliper runs on a released version of itself: `[caliper] version` in `.caliper.toml` pins it, as in any repo that uses it. Install it with `uv tool install git+https://github.com/dima-lurie/caliper@caliper--v<version>`; the code in `src/` is what the tests run.
+caliper runs on a released version of itself: `[caliper] version` in `.caliper.toml` pins it, as in any repo that uses it. Install it with `uv tool install git+https://github.com/workbench-agents/caliper@caliper--v<version>`; the code in `src/` is what the tests run.
 
 This repository keeps its design in Blueprint records in `blueprint/`; they change only through the `blueprint` command.
 

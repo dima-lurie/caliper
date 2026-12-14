@@ -4,7 +4,7 @@
 # In a repo pinned behind the newest caliper release it also says so, and tells Claude how the repo moves to it.
 # It never fails the session: every exit is 0. It needs only the shell and POSIX tools, and reaches the network only
 # inside a repo that uses caliper, for the gh token's scopes and the newest release, each at most once a day.
-SOURCE_URL=https://github.com/dima-lurie/caliper
+SOURCE_URL=https://github.com/workbench-agents/caliper
 problems=
 update=
 add() { problems="$problems

@@ -8,7 +8,7 @@ on:
     types: [closed]
   issues:
     types: [closed, reopened]
-# Each job holds its own permissions (Scorecard's Token-Permissions, dima-lurie/blueprint#262).
+# Each job holds its own permissions (Scorecard's Token-Permissions, workbench-agents/blueprint#262).
 permissions: {}
 jobs:
   recheck:

@@ -6,9 +6,9 @@
 
 <div align="center">
 
-[![Tests](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdima-lurie%2Fcaliper%2Fbadges%2Fcoverage.json)](https://github.com/dima-lurie/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![Release](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdima-lurie%2Fcaliper%2Frelease%2Fpyproject.toml&query=%24.project.version&prefix=v&label=release&color=blue)](https://github.com/dima-lurie/caliper/releases) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dima-lurie/caliper/badge)](https://scorecard.dev/viewer/?uri=github.com/dima-lurie/caliper)<br>
+[![Tests](https://github.com/workbench-agents/caliper/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/workbench-agents/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fworkbench-agents%2Fcaliper%2Fbadges%2Fcoverage.json)](https://github.com/workbench-agents/caliper/actions/workflows/tests.yml?query=branch%3Amain) [![Release](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fworkbench-agents%2Fcaliper%2Frelease%2Fpyproject.toml&query=%24.project.version&prefix=v&label=release&color=blue)](https://github.com/workbench-agents/caliper/releases) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/workbench-agents/caliper/badge)](https://scorecard.dev/viewer/?uri=github.com/workbench-agents/caliper)<br>
 ![macOS](https://img.shields.io/badge/macOS-supported-success?logo=apple) ![Linux](https://img.shields.io/badge/Linux-supported-success?logo=linux)<br>
-[![License](https://img.shields.io/github/license/dima-lurie/caliper)](LICENSE) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dimalurie)
+[![License](https://img.shields.io/github/license/workbench-agents/caliper)](LICENSE) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dimalurie)
 
 </div>
 
@@ -17,7 +17,7 @@
 1. **Install the plugin.** Paste into Claude Code:
 
    ```
-   /plugin marketplace add dima-lurie/workbench
+   /plugin marketplace add workbench-agents/workbench
    /plugin install caliper@workbench
    ```
 
@@ -68,7 +68,7 @@ Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. 
 
 - [Setup by hand, without Claude Code, and moving to a new version](docs/setup.md)
 - [Every setting in `.caliper.toml`](.caliper.example.toml)
-- [Blueprint](https://github.com/dima-lurie/blueprint), a design-record system, runs on caliper and is in the same marketplace, [workbench](https://github.com/dima-lurie/workbench).
+- [Blueprint](https://github.com/workbench-agents/blueprint), a design-record system, runs on caliper and is in the same marketplace, [workbench](https://github.com/workbench-agents/workbench).
 - Proposals and bug reports are welcome as issues, pull requests are not: [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 
 caliper is young. It has one user, its author, and no backward compatibility yet.

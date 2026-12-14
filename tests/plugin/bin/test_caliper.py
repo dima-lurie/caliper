@@ -63,7 +63,7 @@ def test_it_runs_the_release_the_repo_pins_by_its_commit_with_the_arguments(tmp_
     argv = called(run(repo, uvx, "issue", "start", "7", "a b"))
 
     assert argv == [
-        "--quiet", "--from", f"git+https://github.com/dima-lurie/caliper@{COMMIT}", "caliper",
+        "--quiet", "--from", f"git+https://github.com/workbench-agents/caliper@{COMMIT}", "caliper",
         "issue", "start", "7", "a b",
     ]  # fmt: skip
     assert "refs/tags/caliper--v1.2.3" in (repo / "git.log").read_text()
@@ -75,7 +75,7 @@ def test_the_commit_is_looked_up_once_per_version(tmp_path: Path, uvx: Path) -> 
     (repo / ".caliper.toml").write_text('[caliper]\nversion = "1.2.3"\n')
 
     for _ in range(3):
-        assert f"git+https://github.com/dima-lurie/caliper@{COMMIT}" in called(run(repo, uvx))
+        assert f"git+https://github.com/workbench-agents/caliper@{COMMIT}" in called(run(repo, uvx))
 
     assert len((repo / "git.log").read_text().splitlines()) == 1
 
@@ -87,7 +87,7 @@ def test_when_the_commit_cannot_be_found_it_runs_the_tag(tmp_path: Path, uvx: Pa
 
     argv = called(run(repo, uvx, FAKE_NO_TAG="1"))
 
-    assert "git+https://github.com/dima-lurie/caliper@caliper--v1.2.3" in argv
+    assert "git+https://github.com/workbench-agents/caliper@caliper--v1.2.3" in argv
     assert not (repo / ".cache" / "caliper" / "caliper--v1.2.3").exists()  # a miss is not kept
 
 
@@ -136,7 +136,7 @@ def test_without_a_pin_it_runs_the_latest_release(tmp_path: Path, uvx: Path, tex
     if text is not None:
         (repo / ".caliper.toml").write_text(text)
 
-    assert "git+https://github.com/dima-lurie/caliper@release" in called(run(repo, uvx))
+    assert "git+https://github.com/workbench-agents/caliper@release" in called(run(repo, uvx))
 
 
 def test_the_exit_status_of_caliper_comes_back(tmp_path: Path, uvx: Path) -> None:

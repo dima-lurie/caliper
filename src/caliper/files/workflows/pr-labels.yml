@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
 
-# Each job holds its own permissions (Scorecard's Token-Permissions, dima-lurie/blueprint#262).
+# Each job holds its own permissions (Scorecard's Token-Permissions, workbench-agents/blueprint#262).
 permissions: {}
 
 jobs:

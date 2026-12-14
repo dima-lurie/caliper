@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 FILE = ".caliper.toml"
-EXAMPLE = "https://github.com/dima-lurie/caliper/blob/main/.caliper.example.toml"  # every table and key
+EXAMPLE = "https://github.com/workbench-agents/caliper/blob/main/.caliper.example.toml"  # every table and key
 ERROR = "bad_settings"
 TABLES = ("caliper", "repo", "release", "gate")
 LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?")  # a GitHub account name

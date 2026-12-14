@@ -3,7 +3,7 @@
 # .caliper.toml ([caliper] version), fetched and run by uvx, so every repo runs its own pin. In a repo with no pin
 # yet, such as one about to run `caliper repo setup` for the first time, it runs the latest release.
 # When it cannot run caliper, it answers in caliper's reply envelope.
-SOURCE_URL=https://github.com/dima-lurie/caliper
+SOURCE_URL=https://github.com/workbench-agents/caliper
 SOURCE=git+$SOURCE_URL
 
 refuse() {

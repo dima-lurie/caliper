@@ -24,7 +24,7 @@ import tomlkit
 from caliper.core import settings
 from caliper.releases import commits
 
-REPO_URL = "https://github.com/dima-lurie/caliper"
+REPO_URL = "https://github.com/workbench-agents/caliper"
 MARK = "wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line."
 
 # Each folder of caliper/files, and where its files go in the repo.
