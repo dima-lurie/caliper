@@ -1,4 +1,4 @@
-# caliper 0.6.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# caliper 0.7.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
 # Keeps the mechanical PR labels of .caliper/contracts/issues.md E5 in step with the PR.
 name: PR labels
 
@@ -6,7 +6,7 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
 
-# Each job holds its own permissions (Scorecard's Token-Permissions, dima-lurie/blueprint#262).
+# Each job holds its own permissions (Scorecard's Token-Permissions, workbench-agents/blueprint#262).
 permissions: {}
 
 jobs:
