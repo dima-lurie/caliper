@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from caliper.core import settings
 from caliper.issues import issue
 from caliper.issues.issue import (
     PR,
@@ -2095,6 +2096,22 @@ def test_github_set_status_refuses_an_issue_not_on_the_project(
     with pytest.raises(RefusalError) as e:
         GitHub(Path(), SETTINGS).set_status(99, "In Progress")
     assert e.value.code == "not_on_project"
+
+
+def test_github_set_status_refuses_an_owner_github_does_not_know(monkeypatch: pytest.MonkeyPatch) -> None:
+    unknown = {"data": {"repository": {"issue": {"projectItems": {"nodes": []}}}, "repositoryOwner": None}}
+    calls = recorded_gh(monkeypatch, {"api graphql": json.dumps(unknown)})
+
+    with pytest.raises(settings.SettingsError) as e:
+        GitHub(Path(), SETTINGS).set_status(10, "Todo")
+    assert e.value.field == "repo.owner"
+    assert len(calls) == 1  # nothing written
+
+
+def test_github_set_status_reads_the_project_through_its_owner_be_it_a_user_or_an_organization() -> None:
+    assert "repositoryOwner(login: $login)" in issue.STATUS_TARGET
+    assert "... on ProjectV2Owner" in issue.STATUS_TARGET
+    assert "user(" not in issue.STATUS_TARGET
 
 
 def test_github_set_status_names_a_missing_option(

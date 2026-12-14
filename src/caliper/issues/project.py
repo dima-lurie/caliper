@@ -284,7 +284,10 @@ class GitHub:
         return self._name
 
     def board(self) -> Board:
-        p = self._graphql(PROJECT_QUERY, {"owner": self.owner, "number": self.project})["repositoryOwner"]["projectV2"]
+        owner = self._graphql(PROJECT_QUERY, {"owner": self.owner, "number": self.project})["repositoryOwner"]
+        if owner is None:
+            raise issue.unknown_owner(self.owner)
+        p = owner["projectV2"]
         fields = [f for f in p["fields"]["nodes"] if f]
         views = [
             LiveView(

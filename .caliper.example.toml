@@ -9,8 +9,9 @@ version = "0.1.0"
 
 # The facts several pieces of the tooling read.
 [repo]
-# The GitHub account, a user or an organization, the GitHub Project (the board of E3) belongs to: the account
-# that owns the repo, as GitHub shows an issue's items only on its own owner's Projects.
+# The GitHub account, a user or an organization, the GitHub Project (the board of E3) belongs to. Make it the
+# account that owns the repo: caliper finds an issue's card by asking the issue for its items, and an
+# organization's issue was seen not to list its card on a user's Project.
 owner = "octocat"
 # The number of that Project, as its URL shows it: github.com/users/octocat/projects/7 (orgs/… for an organization).
 project = 7

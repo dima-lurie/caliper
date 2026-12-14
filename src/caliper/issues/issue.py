@@ -148,6 +148,15 @@ class Issue:
 WRITERS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 
 
+def unknown_owner(owner: str) -> settings.SettingsError:
+    # repositoryOwner answers null, not an error, for a login GitHub does not know.
+    return settings.SettingsError(
+        message=f"GitHub has no user or organization {owner!r}, the repo.owner in {settings.FILE}",
+        hint="Write the user or organization the GitHub Project belongs to, as its URL shows it.",
+        field="repo.owner",
+    )
+
+
 @dataclass(frozen=True)
 class Comment:
     id: int
@@ -271,6 +280,8 @@ class GitHub:
             "-f", f"login={self.owner}", "-F", f"project={self.project}", "-f", f"query={STATUS_TARGET}",
         )  # fmt: skip
         data = json.loads(out)["data"]
+        if data["repositoryOwner"] is None:
+            raise unknown_owner(self.owner)
         project = data["repositoryOwner"]["projectV2"]
         status_field = project["field"]
         if status_field is None:

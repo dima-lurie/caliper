@@ -10,7 +10,7 @@ Walk the user through these steps in order, one at a time. Say what each step do
 ## 1. What caliper needs
 
 - uv (`uvx --version`), git with an identity (`git config user.name` and `user.email`), and gh logged in (`gh auth status`), its token with the `project` scope (`gh auth refresh -s project` adds it).
-- A GitHub repo, owned by a user or an organization, and the board (a GitHub Project) of that same owner: GitHub shows an issue's items only on its own owner's Projects. `gh repo view --json nameWithOwner,visibility,defaultBranchRef,isEmpty` shows it. The default branch must be `main`, which caliper's commands and workflows name; an empty repo gets it from the first push in step 7.
+- A GitHub repo, owned by a user or an organization, and its board, a GitHub Project of that same owner: caliper finds an issue's card by asking the issue for its items, and an organization's issue was seen not to list its card on a user's Project. `gh repo view --json nameWithOwner,visibility,defaultBranchRef,isEmpty` shows it. The default branch must be `main`, which caliper's commands and workflows name; an empty repo gets it from the first push in step 7.
 - A private repo needs a paid GitHub plan for rulesets (step 8).
 - caliper acts on the repo whose root holds `.caliper.toml`, and refuses a repo nested in another.
 
@@ -25,7 +25,7 @@ caliper's gate runs ruff, ty, pytest and coverage through `uv run --locked`, on 
 
 ## 3. A GitHub Project for the board
 
-Issues live on a GitHub Project of the same user (E3). Ask whether to use one or create one: `gh project create --owner <owner> --title "<title>"` gives its number; link it with `gh project link <number> --owner <owner> --repo <owner>/<repo>`. On a public repo, make the Project public too (`gh project edit <number> --owner <owner> --visibility PUBLIC`), or the links to it lead nowhere.
+Issues live on a GitHub Project of the repo's own owner, a user or an organization (E3). Ask whether to use one or create one: `gh project create --owner <owner> --title "<title>"` gives its number; link it with `gh project link <number> --owner <owner> --repo <owner>/<repo>`. On a public repo, make the Project public too (`gh project edit <number> --owner <owner> --visibility PUBLIC`), or the links to it lead nowhere.
 
 ## 4. `.caliper.toml`
 

@@ -72,6 +72,7 @@ class FakeBoard(GitHub):
     subs: dict[int, list[int]] = field(default_factory=dict)
     calls: list[str] = field(default_factory=list)
     foreign: set[int] = field(default_factory=set)  # sub-issues that are another repo's
+    owner_known: bool = True  # False: GitHub has no account of the owner's name
 
     def __post_init__(self) -> None:
         super().__init__(Path(), SETTINGS)
@@ -128,6 +129,8 @@ class FakeBoard(GitHub):
 
     def _graphql(self, query: str, variables: dict[str, Any]) -> Any:
         by_id = {self._field_id(f): f for f in self.fields}
+        if query is PROJECT_QUERY and not self.owner_known:
+            return {"repositoryOwner": None}
         if query is PROJECT_QUERY:
             fields: list[dict[str, Any]] = [{"id": self._field_id(f), "name": f} for f in self.fields]
             for f in fields:
@@ -358,6 +361,25 @@ def test_a_missing_status_is_added_in_its_place_and_the_others_keep_their_ids() 
     assert result["options_added"] == {"Status": ["In Review"]}
     assert [o["name"] for o in board.options] == ["Todo", "In Progress", "In Review", "Done", "Blocked"]
     assert [o["id"] for o in board.options] == ["O0", "O1", "new-In Review", "O3", "O9"]
+
+
+def test_an_owner_github_does_not_know_is_refused_naming_the_setting(tmp_path: Path) -> None:
+    board = FakeBoard(owner_known=False)
+
+    reply = execute(["sync"], tmp_path, board)
+
+    assert reply["ok"] is False
+    assert reply["error"] == "bad_settings"
+    assert reply["field"] == "repo.owner"
+    assert board.calls == []
+
+
+def test_the_board_is_read_through_its_owner_be_it_a_user_or_an_organization() -> None:
+    # repositoryOwner, read as a ProjectV2Owner, answers for users and organizations alike; user(login:) did not.
+    for query in (PROJECT_QUERY, ITEMS_QUERY):
+        assert "repositoryOwner(login: $owner)" in query
+        assert "... on ProjectV2Owner" in query
+        assert "user(" not in query
 
 
 def test_a_project_without_a_status_field_is_refused() -> None:
