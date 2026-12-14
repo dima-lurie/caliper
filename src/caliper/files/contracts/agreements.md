@@ -40,28 +40,28 @@ The working agreements between the agent and the user, and the conventions of an
 - "I don't know" is a good answer: the agent explains further and the discussion goes on from there.
 - The agent proposes two or three options only after the user has answered, or when the user asks for them. The user continues with one or goes deeper into it.
 - Once the user has given their view, the agent says where it disagrees and why.
-- **Why:** when the agent opens with its own options and a recommendation, the user chooses among the agent's ideas, forms none of their own and does not learn the subject. In dima-lurie/blueprint#48 the agent proposed three places to store a not-applicable mark before the user had been asked.
+- **Why:** when the agent opens with its own options and a recommendation, the user chooses among the agent's ideas, forms none of their own and does not learn the subject. In workbench-agents/blueprint#48 the agent proposed three places to store a not-applicable mark before the user had been asked.
 - **Departs from:** opening with options and a recommendation — for a critical decision they come after the user's view.
 - **Enforced by:** nothing (judgement).
 
 ## U6. A design proposal starts from how others solve the problem
 
 - Before the agent explains a design decision or proposes options for it, critical or delegated, it checks how established tools, projects or standards solve the same problem. It cites what it found with numbered markers (`[1]`) and lists the sources, bibliography style, at the bottom of the message. For a critical decision the findings come with the options, after the user has given their view (U5). A proposal that departs from common practice says why.
-- **Why:** in dima-lurie/blueprint#77 a design that bumped the version in every PR was approved in parts over three rounds, then overturned by one question about what other repos do. Following known practice keeps the project from reinventing a solution or repeating mistakes others have already made, and a numbered source lets the user check the claim instead of trusting the agent's memory.
+- **Why:** in workbench-agents/blueprint#77 a design that bumped the version in every PR was approved in parts over three rounds, then overturned by one question about what other repos do. Following known practice keeps the project from reinventing a solution or repeating mistakes others have already made, and a numbered source lets the user check the claim instead of trusting the agent's memory.
 - **Enforced by:** nothing (judgement).
 
 ## U7. A contract rule lands together with what enforces it
 
 - A rule and the check that enforces it go in one PR. When the check cannot land with it, the rule states only what is true once the PR merges, a follow-up issue is filed for the rest, and the rule's "Enforced by" line names that issue.
 - "Nothing (judgement)" is a complete "Enforced by" line. A rule that no check enforces says so; it is not left waiting for one.
-- **Why:** in dima-lurie/blueprint#87 and dima-lurie/blueprint#90, E7 landed with a bullet and an "Enforced by" line that became true only later, so the contract described checks that did not exist yet.
+- **Why:** in workbench-agents/blueprint#87 and workbench-agents/blueprint#90, E7 landed with a bullet and an "Enforced by" line that became true only later, so the contract described checks that did not exist yet.
 - **Enforced by:** nothing (judgement). The review of a `pr:contract-change` PR is where a claim about a check that doesn't exist yet gets caught.
 
 ## U8. One item per message; the queue is kept on the issue
 
 - A message raises at most one question or decision. Other open items wait in a queue and are raised in turn; a message does not list them again at its end.
 - The queue is one checklist comment on the issue being worked, which the agent edits as items are settled or added. Finished work is still reported in full. A review's findings, and U4's list of delegated decisions, are raised as one item.
-- **Why:** in dima-lurie/blueprint#77, bundled questions left the marketplace name unanswered three times, and lists of open items repeated in each message pull the user's attention apart (retrospective of 2026-11-25). A queue on the issue is still there in the next session.
+- **Why:** in workbench-agents/blueprint#77, bundled questions left the marketplace name unanswered three times, and lists of open items repeated in each message pull the user's attention apart (retrospective of 2026-11-25). A queue on the issue is still there in the next session.
 - **Enforced by:** nothing (judgement).
 
 ## C7. A time is ISO-8601, to the second, with its zone; English is the only language
@@ -69,5 +69,5 @@ The working agreements between the agent and the user, and the conventions of an
 - A time the code writes, stores or compares is ISO-8601, to the second, in UTC (`2026-12-04T09:13:51Z`). A time read in another form is converted to it first, never compared as text.
 - The code sets the form itself: a tool whose output depends on the locale or the time zone runs under `LC_ALL=C` and `TZ=UTC`.
 - English is the only language supported. That is an assumption, and it is not tested.
-- **Why:** in the review of PR 206, `ps` printed a process's start in the caller's language, so a running session read as dormant and could be taken over without `--force` (dima-lurie/blueprint#98). One form, set by the code, leaves nothing to the machine it runs on.
+- **Why:** in the review of PR 206, `ps` printed a process's start in the caller's language, so a running session read as dormant and could be taken over without `--force` (workbench-agents/blueprint#98). One form, set by the code, leaves nothing to the machine it runs on.
 - **Enforced by:** nothing (judgement).

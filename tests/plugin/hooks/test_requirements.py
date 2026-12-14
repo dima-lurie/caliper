@@ -23,7 +23,7 @@ case "$*" in
   *core.hooksPath*) echo "${FAKE_HOOKS-.githooks}" ;;
   "var GIT_AUTHOR_IDENT" | "var GIT_COMMITTER_IDENT")
     [ -z "$FAKE_NO_IDENT" ] && echo "Ada <ada@example.com> 0 +0000" || exit 128 ;;
-  "ls-remote --tags https://github.com/dima-lurie/caliper caliper--v*")
+  "ls-remote --tags https://github.com/workbench-agents/caliper caliper--v*")
     echo call >> "$HOME/ls-remote.log"
     [ -n "$FAKE_OFFLINE" ] && exit 128
     [ -n "$FAKE_HANG" ] && exec sleep 30
@@ -246,9 +246,9 @@ def test_a_repo_behind_the_newest_release_is_told_and_the_agent_is_told_how_to_m
     context = reply["hookSpecificOutput"]["additionalContext"]
     assert "do not set aside the task this session was started for, nor start the move unasked" in context
     assert "caliper issue start <n> <slug>" in context
-    assert "uvx --from git+https://github.com/dima-lurie/caliper@caliper--v0.10.0 caliper repo setup" in context
+    assert "uvx --from git+https://github.com/workbench-agents/caliper@caliper--v0.10.0 caliper repo setup" in context
     assert "chore: runs on caliper 0.10.0" in context
-    assert "https://github.com/dima-lurie/caliper/releases/tag/caliper--v0.10.0" in context
+    assert "https://github.com/workbench-agents/caliper/releases/tag/caliper--v0.10.0" in context
 
 
 @pytest.mark.parametrize("tags", ["", "0.1.0 0.2.0", "0.1.9"])

@@ -70,7 +70,7 @@ def test_the_placeholders_are_filled_from_the_version_and_the_settings(repo: Pat
 
     release = (repo / ".github" / "workflows" / "release.yml").read_text()
     assert 'paths: ["plugin/.claude-plugin/plugin.json"]' in release
-    assert f'uvx --from "git+https://github.com/dima-lurie/caliper@{COMMIT}" caliper release publish' in release
+    assert f'uvx --from "git+https://github.com/workbench-agents/caliper@{COMMIT}" caliper release publish' in release
     for target in SHIPPED:
         assert "@caliper." not in (repo / target).read_text(), target
 

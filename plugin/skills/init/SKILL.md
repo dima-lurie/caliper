@@ -19,7 +19,7 @@ Walk the user through these steps in order, one at a time. Say what each step do
 caliper's gate runs ruff, ty, pytest and coverage through `uv run --locked`, on each commit and in CI, and CI fails while pytest finds no test.
 
 - If the repo has no `pyproject.toml`: `uv init`. Then `uv add --dev ruff ty pytest coverage`.
-- Their settings go in `pyproject.toml` and nowhere else: ruff's rules and line length, `[tool.pytest.ini_options]`, `[tool.coverage.run] source` (the code's folder) and `[tool.coverage.report] fail_under`, which the gate enforces. Offer caliper's own as a start, https://github.com/dima-lurie/caliper/blob/main/pyproject.toml, and agree the coverage minimum with the user. Pin the Python with `.python-version`.
+- Their settings go in `pyproject.toml` and nowhere else: ruff's rules and line length, `[tool.pytest.ini_options]`, `[tool.coverage.run] source` (the code's folder) and `[tool.coverage.report] fail_under`, which the gate enforces. Offer caliper's own as a start, https://github.com/workbench-agents/caliper/blob/main/pyproject.toml, and agree the coverage minimum with the user. Pin the Python with `.python-version`.
 - A first test, such as `tests/test_<package>.py` that imports the package and calls something in it, so pytest passes, the total reaches the minimum and no source file is left at 0%. Run it: `uv run --locked pytest`.
 - A `.gitignore` if there is none (`uv init` in an existing git repo writes none): at least `.venv/`, `__pycache__/`, `.coverage*`, `coverage.json`.
 
@@ -29,7 +29,7 @@ Issues live on a GitHub Project of the repo's own owner, a user or an organizati
 
 ## 4. `.caliper.toml`
 
-Write it at the repo's root, using https://github.com/dima-lurie/caliper/blob/main/.caliper.example.toml as the guide to its keys, with the user's answers. Leave out its `[caliper]` table: `repo setup` writes the pin, at its own version.
+Write it at the repo's root, using https://github.com/workbench-agents/caliper/blob/main/.caliper.example.toml as the guide to its keys, with the user's answers. Leave out its `[caliper]` table: `repo setup` writes the pin, at its own version.
 
 - `[repo]`: the Project's owner and number.
 - `[release]`: the project's name (tags are `<name>--v<version>`), the paths that ship (what a `feat` or `fix` must change), and the file and key of the version, such as `pyproject.toml` and `project.version`.

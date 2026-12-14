@@ -34,7 +34,7 @@ Use the skill `/caliper:init`: it walks the user through what the repo needs, fr
 `caliper` runs the pinned version, so it cannot move the pin. In a PR of its own, run the new version's setup, then commit what it changed:
 
 ```
-uvx --from git+https://github.com/dima-lurie/caliper@caliper--v<new version> caliper repo setup
+uvx --from git+https://github.com/workbench-agents/caliper@caliper--v<new version> caliper repo setup
 ```
 
 Do not install caliper with `uv tool install` beside the plugin: the PATH finds that one first, and then every repo pinned to another version refuses with `version_mismatch`.
