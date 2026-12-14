@@ -2036,7 +2036,7 @@ def status_target(items: list[tuple[str, str]], status_field: bool = True) -> st
     return json.dumps({
         "data": {
             "repository": {"issue": {"projectItems": {"nodes": nodes}}},
-            "user": {"projectV2": {"id": "P_1", "field": field}},
+            "repositoryOwner": {"projectV2": {"id": "P_1", "field": field}},
         }
     })  # fmt: skip
 

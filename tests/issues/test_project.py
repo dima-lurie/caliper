@@ -143,7 +143,9 @@ class FakeBoard(GitHub):
                 }
                 for v in self.views
             ]  # fmt: skip
-            return {"user": {"projectV2": {"id": "P", "fields": {"nodes": fields}, "views": {"nodes": views}}}}
+            return {
+                "repositoryOwner": {"projectV2": {"id": "P", "fields": {"nodes": fields}, "views": {"nodes": views}}}
+            }
         if query is SUB_ISSUES_QUERY:
             return {"repository": {"issue": {"subIssues": self._sub_nodes(variables["number"])}}}
         if query is CREATE_VIEW:

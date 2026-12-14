@@ -9,9 +9,10 @@ version = "0.1.0"
 
 # The facts several pieces of the tooling read.
 [repo]
-# The GitHub user account the GitHub Project (the board of E3) belongs to.
+# The GitHub account, a user or an organization, the GitHub Project (the board of E3) belongs to: the account
+# that owns the repo, as GitHub shows an issue's items only on its own owner's Projects.
 owner = "octocat"
-# The number of that Project, as its URL shows it: github.com/users/octocat/projects/7.
+# The number of that Project, as its URL shows it: github.com/users/octocat/projects/7 (orgs/… for an organization).
 project = 7
 
 # What the repo releases: read by caliper commit check, caliper pr check (E7) and caliper release (E8).

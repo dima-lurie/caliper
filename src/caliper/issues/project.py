@@ -163,20 +163,22 @@ class PhaseIssue:
 
 PROJECT_QUERY = """
 query($owner: String!, $number: Int!) {
-  user(login: $owner) {
-    projectV2(number: $number) {
-      id
-      fields(first: 100) {
-        nodes {
-          ... on ProjectV2FieldCommon { id name }
-          ... on ProjectV2SingleSelectField { options { id name color description } }
+  repositoryOwner(login: $owner) {
+    ... on ProjectV2Owner {
+      projectV2(number: $number) {
+        id
+        fields(first: 100) {
+          nodes {
+            ... on ProjectV2FieldCommon { id name }
+            ... on ProjectV2SingleSelectField { options { id name color description } }
+          }
         }
-      }
-      views(first: 100) {
-        nodes {
-          id name layout filter
-          fields(first: 100) { nodes { ... on ProjectV2FieldCommon { name } } }
-          groupByFields(first: 10) { nodes { ... on ProjectV2FieldCommon { name } } }
+        views(first: 100) {
+          nodes {
+            id name layout filter
+            fields(first: 100) { nodes { ... on ProjectV2FieldCommon { name } } }
+            groupByFields(first: 10) { nodes { ... on ProjectV2FieldCommon { name } } }
+          }
         }
       }
     }
@@ -193,11 +195,13 @@ mutation($project: ID!, $name: String!, $options: [ProjectV2SingleSelectFieldOpt
 
 ITEMS_QUERY = """
 query($owner: String!, $number: Int!, $endCursor: String) {
-  user(login: $owner) {
-    projectV2(number: $number) {
-      items(first: 100, after: $endCursor) {
-        nodes { id content { ... on Issue { number state repository { nameWithOwner } } } }
-        pageInfo { hasNextPage endCursor }
+  repositoryOwner(login: $owner) {
+    ... on ProjectV2Owner {
+      projectV2(number: $number) {
+        items(first: 100, after: $endCursor) {
+          nodes { id content { ... on Issue { number state repository { nameWithOwner } } } }
+          pageInfo { hasNextPage endCursor }
+        }
       }
     }
   }
@@ -280,7 +284,7 @@ class GitHub:
         return self._name
 
     def board(self) -> Board:
-        p = self._graphql(PROJECT_QUERY, {"owner": self.owner, "number": self.project})["user"]["projectV2"]
+        p = self._graphql(PROJECT_QUERY, {"owner": self.owner, "number": self.project})["repositoryOwner"]["projectV2"]
         fields = [f for f in p["fields"]["nodes"] if f]
         views = [
             LiveView(
@@ -291,7 +295,7 @@ class GitHub:
             for v in p["views"]["nodes"]
         ]  # fmt: skip
         nodes = self._pages(
-            ITEMS_QUERY, ".data.user.projectV2.items.nodes[]", owner=self.owner, number=str(self.project)
+            ITEMS_QUERY, ".data.repositoryOwner.projectV2.items.nodes[]", owner=self.owner, number=str(self.project)
         )
         name = self.repo_name()
         items = []

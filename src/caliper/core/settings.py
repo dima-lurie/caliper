@@ -5,7 +5,7 @@ needs settings of its own gets a table of its own, which it checks. The core fin
 a table it does not know and a key a table does not know.
 
     [repo]
-    owner = "dima-lurie"   # the user account the GitHub Project belongs to
+    owner = "octocat"      # the account, a user or an organization, the GitHub Project belongs to
     project = 3            # the number of that Project
 
 The tables of the pieces are handed over as they are read; each piece checks its own (`[release]`: commits.py;
@@ -85,7 +85,7 @@ def parse_repo(values: dict[str, Any]) -> RepoSettings:
     if not isinstance(owner, str) or not LOGIN.fullmatch(owner):
         raise SettingsError(
             message=f"repo.owner in {FILE} must be a GitHub account name: letters, digits and inner dashes.",
-            hint='Write the user account the GitHub Project belongs to, for example owner = "octocat".',
+            hint='Write the user or organization the GitHub Project belongs to, for example owner = "octocat".',
             field="repo.owner",
         )
     # A TOML boolean is a Python bool, which is an int too.
