@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Please report a vulnerability privately, never in an issue, a Proposal, a Bug report or a pull request: on the repo's Security tab, choose **Report a vulnerability**, or go straight to [the form](https://github.com/workbench-agents/caliper/security/advisories/new). Only I can read what you send there. Say what you found, how to reproduce it, and which version or commit you ran.
+Please report a vulnerability privately, never in an issue, a Proposal, a Bug report or a pull request: on the repo's Security tab, choose **Report a vulnerability**, or go straight to [the form](https://github.com/workbench-agents/caliper/security/advisories/new). Only the maintainers of the organization can read what you send there. Say what you found, how to reproduce it, and which version or commit you ran.
 
 If the button is missing or the form refuses you, email [dimalurie@gmail.com](mailto:dimalurie@gmail.com), without details in the subject.
 
