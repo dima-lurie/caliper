@@ -144,9 +144,17 @@ class Issue:
 # Anyone may open an issue or comment on one (CONTRIBUTING.md), but only people with write access to the
 # repo file phases and leave claims: what others write is never read as either. GitHub gives each issue and
 # comment its author's association with the repo; these are the associations trusted, the same set as the
-# lock workflow's (.github/workflows/lock-own-threads.yml). MEMBER, of an organization, never occurs on a
-# repo a user owns.
+# lock workflow's (.github/workflows/lock-own-threads.yml). MEMBER occurs only on a repo an organization owns.
 WRITERS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
+
+
+def unknown_owner(owner: str) -> settings.SettingsError:
+    # repositoryOwner answers null, not an error, for a login GitHub does not know.
+    return settings.SettingsError(
+        message=f"GitHub has no user or organization {owner!r}, the repo.owner in {settings.FILE}",
+        hint="Write the user or organization the GitHub Project belongs to, as its URL shows it.",
+        field="repo.owner",
+    )
 
 
 @dataclass(frozen=True)
@@ -179,10 +187,12 @@ query($owner: String!, $name: String!, $number: Int!, $login: String!, $project:
   repository(owner: $owner, name: $name) {
     issue(number: $number) { projectItems(first: 100, includeArchived: false) { nodes { id project { id } } } }
   }
-  user(login: $login) {
-    projectV2(number: $project) {
-      id
-      field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
+  repositoryOwner(login: $login) {
+    ... on ProjectV2Owner {
+      projectV2(number: $project) {
+        id
+        field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
+      }
     }
   }
 }
@@ -270,7 +280,9 @@ class GitHub:
             "-f", f"login={self.owner}", "-F", f"project={self.project}", "-f", f"query={STATUS_TARGET}",
         )  # fmt: skip
         data = json.loads(out)["data"]
-        project = data["user"]["projectV2"]
+        if data["repositoryOwner"] is None:
+            raise unknown_owner(self.owner)
+        project = data["repositoryOwner"]["projectV2"]
         status_field = project["field"]
         if status_field is None:
             msg = f"project {self.project} has no Status field"

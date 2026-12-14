@@ -41,7 +41,7 @@ You now have:
 - **A release workflow**: merge the release PR, get the tag and the GitHub release.
 - **Rules for your agent** in `.caliper/contracts/`, loaded into every session.
 
-Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. The repo is a Python project on GitHub, owned by a user account.
+Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. The repo is a Python project on GitHub, owned by a user or an organization, with its board a GitHub Project of the same owner.
 
 ## The loop
 
