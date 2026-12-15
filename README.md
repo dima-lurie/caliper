@@ -62,7 +62,7 @@ Needs macOS or Linux, [uv](https://docs.astral.sh/uv/), git and the GitHub CLI. 
 - **One issue, one session.** A session claims the issue it starts. A second one is refused, and told who holds it.
 - **One gate, everywhere.** ruff, ty, pytest and coverage run on the same config on your laptop and in CI.
 - **Pinned by version.** A repo runs the caliper release it pins. A change reaches it when you move the pin.
-- **Rules with reasons.** Each rule in `.caliper/contracts/` says what it claims, why, and what enforces it.
+- **Rules with reasons.** Each rule in `.caliper/contracts/` says what it claims and what enforces it, and names the design records that hold its reasons.
 
 ## More
 

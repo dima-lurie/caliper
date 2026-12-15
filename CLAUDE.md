@@ -8,7 +8,7 @@ caliper runs on a released version of itself: `[caliper] version` in `.caliper.t
 
 This repository keeps its design in Blueprint records in `blueprint/`; they change only through the `blueprint` command.
 
-Agent contracts are numbered rules with a why, each binding the agent in one area. They add to the agent's usual way of working and to any personal configuration it runs with, and win where they disagree. Where a rule departs from a practice the agent might otherwise follow, its **Departs from:** line names it.
+Agent contracts are numbered rules, each binding the agent in one area; a contract caliper ships names the Blueprint records that hold its reasons. They add to the agent's usual way of working and to any personal configuration it runs with, and win where they disagree. Where a rule departs from a practice the agent might otherwise follow, its **Departs from:** line names it.
 
 caliper's own rules are in `.claude/rules/code.md`, which Claude Code loads by itself.
 
