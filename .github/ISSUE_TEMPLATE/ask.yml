@@ -1,6 +1,6 @@
-# caliper 0.7.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
+# caliper 0.8.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line.
 name: Ask
-description: Something the project should do. A frozen snapshot of the ask (.caliper/contracts/issue-forms.md I1).
+description: Something the project should do. What is wanted and how to tell it is done (.caliper/contracts/issue-forms.md I2).
 labels: [ask]
 body:
   - type: markdown

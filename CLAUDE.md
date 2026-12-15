@@ -12,6 +12,8 @@ Agent contracts are numbered rules with a why, each binding the agent in one are
 
 caliper's own rules are in `.claude/rules/code.md`, which Claude Code loads by itself.
 
+The way-of-working rules, how the agent decides with the user, reviews and splits work, come from level (https://github.com/workbench-agents/level): `level repo setup` writes them into `.level/`, pinned in `.level.toml`, and level's plugin loads them into every session and subagent.
+
 The rules caliper ships, which `caliper repo setup` writes into `.caliper/contracts/` as in any repo, loaded through their index:
 
 @.caliper/CONTRACTS.md
