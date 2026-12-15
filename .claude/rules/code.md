@@ -25,5 +25,5 @@ caliper's own architecture, conventions and how it is tested. The rules it ships
 ## P4. A change to what caliper does updates the rules it ships in the same PR
 
 - A PR that changes a command, a hook, a workflow or a form caliper ships revises the rule in `src/caliper/files/contracts/` that describes it, and `caliper repo setup` then writes the new text into `.caliper/contracts/` here too.
-- **Why:** a rule and the check that enforces it land together (level's U7, once this repo runs on level), and a repo that moves to a new version gets both at once.
+- **Why:** a rule and the check that enforces it land together (level's U7), and a repo that moves to a new version gets both at once.
 - **Enforced by:** nothing (judgement); the review is where a stale rule is caught.
