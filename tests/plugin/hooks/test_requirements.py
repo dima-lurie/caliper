@@ -209,7 +209,7 @@ def test_a_quote_or_a_tab_in_a_path_keeps_the_reply_json(bin_dir: Path, repo: Pa
 
 def test_the_hook_is_registered_in_exec_form_and_executable() -> None:
     hooks = json.loads((HOOK.parent / "hooks.json").read_text())["hooks"]
-    [group] = hooks["SessionStart"]
+    [group] = [g for g in hooks["SessionStart"] if g["hooks"][0]["command"].endswith("/requirements.sh")]
     [hook] = group["hooks"]
     assert hook["command"] == "${CLAUDE_PLUGIN_ROOT}/hooks/requirements.sh"
     assert hook["args"] == []
