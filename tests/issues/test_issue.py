@@ -1709,7 +1709,7 @@ def test_ready_labels_the_pr_marks_it_ready_and_moves_the_issue_to_in_review(wor
     result = world.run("ready", "7")
 
     assert result == {"ok": True, "issue": 7, "pr": pr.number, "status": "In Review"}
-    assert (pr.draft, pr.labels, world.gh.status[7]) == (False, {"pr:ai-reviewed"}, "In Review")
+    assert (pr.draft, pr.labels, world.gh.status[7]) == (False, {"pr:reviewed"}, "In Review")
     assert world.gh.calls[-2:] == [f"reviewed {pr.number} True", f"draft {pr.number} False"]
 
 
@@ -1718,7 +1718,7 @@ def test_ready_twice_leaves_the_pr_as_the_first_did(world: World) -> None:
     first = world.run("ready", "7")
 
     assert world.run("ready", "7") == first
-    assert (pr.draft, pr.labels, world.gh.status[7]) == (False, {"pr:ai-reviewed"}, "In Review")
+    assert (pr.draft, pr.labels, world.gh.status[7]) == (False, {"pr:reviewed"}, "In Review")
 
 
 def test_draft_undoes_ready(world: World) -> None:
@@ -1990,8 +1990,8 @@ def test_github_marks_a_pr_reviewed_and_ready(monkeypatch: pytest.MonkeyPatch) -
     assert calls == [
         ["gh", "pr", "view", "12", "--json", "headRefName,headRefOid"],
         ["gh", "run", "list", "--workflow", "pr-labels.yml", "--commit", "f39d0b8", "--json", "status"],
-        ["gh", "pr", "edit", "12", "--add-label", "pr:ai-reviewed"],
-        ["gh", "pr", "edit", "12", "--remove-label", "pr:ai-reviewed"],
+        ["gh", "pr", "edit", "12", "--add-label", "pr:reviewed"],
+        ["gh", "pr", "edit", "12", "--remove-label", "pr:reviewed"],
         ["gh", "pr", "ready", "12"],
         ["gh", "pr", "ready", "12", "--undo"],
     ]

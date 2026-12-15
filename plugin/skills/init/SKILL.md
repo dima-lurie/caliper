@@ -47,7 +47,7 @@ Add this line to the repo's `CLAUDE.md`, creating it if there is none, so every 
 @.caliper/CONTRACTS.md
 ```
 
-The repo's own rules are not caliper's: they stay wherever the repo keeps them (in `CLAUDE.md`, in `.claude/rules/`), never under `.caliper/`, which each version rewrites. This session has not loaded caliper's contracts: read `.caliper/contracts/issues.md` and `.caliper/contracts/issue-forms.md` now, before step 9.
+The repo's own rules are not caliper's: they stay wherever the repo keeps them (in `CLAUDE.md`, in `.claude/rules/`), never under `.caliper/`, which each version rewrites. caliper says nothing about how the agent works with the user, such as how it decides, reviews or splits work: the repo brings its own rules for that, or the user can install level (`/plugin install level@workbench`, then `/level:init`). This session has not loaded caliper's contracts: read `.caliper/contracts/issues.md` and `.caliper/contracts/issue-forms.md` now, before step 9.
 
 ## 7. The first commit, on `main`
 
@@ -59,7 +59,7 @@ Then `caliper project sync` sets the board's fields and views, and lists what on
 
 With the user's yes, for `<owner>/<repo>`, in this order:
 
-- **Labels** the forms and the flow use: `gh label create <name> --repo <owner>/<repo> --color <hex> --description "<what>" --force` for `ask`, `chore`, `phase`, `proposal`, `bug`, `pr:ai-reviewed` and `pr:contract-change`.
+- **Labels** the forms and the flow use: `gh label create <name> --repo <owner>/<repo> --color <hex> --description "<what>" --force` for `ask`, `chore`, `phase`, `proposal`, `bug`, `pr:reviewed` and `pr:contract-change`.
 - **Merges**: squash only, branches deleted on merge: `gh repo edit <owner>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`.
 - **On a public repo**, GitHub blocks `pull_request_target` by default, and `issue-link`, `commit-format` and `issue-recheck` run on it; none of them runs code from the PR. Allow it for those three workflows only: `gh api -X POST repos/<owner>/<repo>/actions/policies --input <file>`, from
 

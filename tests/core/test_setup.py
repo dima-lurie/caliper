@@ -52,7 +52,6 @@ def test_what_it_writes_covers_each_piece(repo: Path) -> None:
         ".github/ISSUE_TEMPLATE/ask.yml",
         ".github/pull_request_template.md",
         ".caliper/contracts/core.md",
-        ".caliper/contracts/agreements.md",
     ):
         assert (repo / target).is_file(), target
 

@@ -1,7 +1,7 @@
 {
   "id": "D013.01",
   "title": "ready and draft hand a PR to the user and take it back",
-  "statement": "caliper issue ready <n> adds pr:ai-reviewed, marks the PR ready and moves the issue to In Review; draft <n> undoes all three. ready refuses until that push's run of pr-labels.yml has finished.",
+  "statement": "caliper issue ready <n> adds pr:reviewed, marks the PR ready and moves the issue to In Review; draft <n> undoes all three. ready refuses until that push's run of pr-labels.yml has finished.",
   "why": "The user sees at a glance which PRs wait on them, and a draft cannot merge. The run would remove the label again, so the wait is enforced, not remembered (E5, blueprint PR 157).",
   "topic": "interface"
 }

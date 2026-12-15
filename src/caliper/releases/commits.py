@@ -64,7 +64,8 @@ SUBJECT = re.compile(r"(?P<type>[^\s():!]+)(\((?P<scope>[^()]*)\))?(?P<breaking>
 SCOPE = re.compile(r"[a-z0-9._/-]+")
 # The openings git gives a merge commit's message; any other subject is judged, `Merge the parsers` too.
 MERGE = re.compile(r"Merge (branch|branches|tag|tags|commit|commits|remote-tracking branch|remote-tracking branches) ")
-# A commit is judged only if its own tree has the hook: commits made before the rule cannot be reworded (E6).
+# A commit is judged only if its own tree has the hook: commits made before the rule cannot be reworded without a
+# force-push.
 HOOK = ".githooks/commit-msg"
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 RELEASE_SCOPE = "release"
@@ -362,8 +363,8 @@ def judge_commits(gh: GitHub, n: int, problems: list[RefusalError]) -> Commits:
                 RefusalError(
                     e.code,
                     f"Commit {commit.sha[:7]}: {e.message}",
-                    f"{e.hint} A pushed commit is reworded only by a force-push, which E6 forbids: "
-                    "ask the user how to go on.",
+                    f"{e.hint} A pushed commit is reworded only by a force-push, which the repo's way of working "
+                    "may forbid: ask the user how to go on.",
                 )
             )
         seen.judged += 1

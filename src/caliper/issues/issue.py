@@ -33,7 +33,7 @@ from typing import Any
 
 from caliper.core import settings
 
-REVIEWED = "pr:ai-reviewed"
+REVIEWED = "pr:reviewed"
 LABELS_WORKFLOW = "pr-labels.yml"  # removes REVIEWED when a PR gets new commits
 
 
