@@ -320,7 +320,7 @@ def test_the_contracts_and_their_index_go_under_dot_caliper(repo: Path) -> None:
     contracts = sorted(p.name for p in (repo / ".caliper" / "contracts").iterdir())
     index = (repo / ".caliper" / "CONTRACTS.md").read_text()
     imported = [line[1:] for line in index.splitlines() if line.startswith("@")]
-    assert imported  # CLAUDE.md loads this file, and it loads the rest
+    assert imported  # the plugin's hooks load this file, and it names the rest
     for path in imported:  # an import is read from the folder of the file that holds it
         assert (repo / ".caliper" / path).is_file(), path
     on_demand = [name for name in contracts if f"contracts/{name}" not in imported]

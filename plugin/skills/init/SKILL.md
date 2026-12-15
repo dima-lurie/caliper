@@ -1,6 +1,6 @@
 ---
 name: init
-description: "Set up a repo to use caliper, step by step with the user: check what caliper needs, make the repo a uv project with the gate's tools and a first test, write .caliper.toml, run caliper repo setup, add the contracts to CLAUDE.md, push main, then set the GitHub side (labels, merge settings, the Actions policy, the rulesets) and file the first issue. Use it when the user wants to start using caliper in a repo, or a repo's caliper setup is incomplete."
+description: "Set up a repo to use caliper, step by step with the user: check what caliper needs, make the repo a uv project with the gate's tools and a first test, write .caliper.toml, run caliper repo setup, check the plugin loads the contracts, push main, then set the GitHub side (labels, merge settings, the Actions policy, the rulesets) and file the first issue. Use it when the user wants to start using caliper in a repo, or a repo's caliper setup is incomplete."
 ---
 
 # Setting up a repo for caliper
@@ -39,13 +39,9 @@ Write it at the repo's root, using https://github.com/workbench-agents/caliper/b
 
 It writes the hooks, the workflows, the issue forms, the PR template, and the contracts in `.caliper/contracts/` with their index `.caliper/CONTRACTS.md`, pins its version in `.caliper.toml`, and points git at `.githooks/`. Read what it wrote with the user.
 
-## 6. The contracts in `CLAUDE.md`
+## 6. The contracts
 
-Add this line to the repo's `CLAUDE.md`, creating it if there is none, so every later session loads the rules through their index, which also names the one read on demand:
-
-```
-@.caliper/CONTRACTS.md
-```
+Nothing goes into `CLAUDE.md`: this plugin's hooks load the contracts, through their index `.caliper/CONTRACTS.md`, into every session and subagent of the repo, so anyone working in it needs the plugin. Check it in a new session (or after `/clear`): ask the agent to quote the heading of E1.
 
 The repo's own rules are not caliper's: they stay wherever the repo keeps them (in `CLAUDE.md`, in `.claude/rules/`), never under `.caliper/`, which each version rewrites. caliper says nothing about how the agent works with the user, such as how it decides, reviews or splits work: the repo brings its own rules for that, or the user can install level (`/plugin install level@workbench`, then `/level:init`). This session has not loaded caliper's contracts: read `.caliper/contracts/issues.md` and `.caliper/contracts/issue-forms.md` now, before step 9.
 
