@@ -11,6 +11,7 @@ import pytest
 from caliper.core import settings
 from caliper.issues import issue
 from caliper.issues.issue import (
+    REVIEWED,
     PR,
     CommandFailedError,
     Comment,
@@ -1990,11 +1991,19 @@ def test_github_marks_a_pr_reviewed_and_ready(monkeypatch: pytest.MonkeyPatch) -
     assert calls == [
         ["gh", "pr", "view", "12", "--json", "headRefName,headRefOid"],
         ["gh", "run", "list", "--workflow", "pr-labels.yml", "--commit", "f39d0b8", "--json", "status"],
+        LABEL,
         ["gh", "pr", "edit", "12", "--add-label", "pr:reviewed"],
+        LABEL,
         ["gh", "pr", "edit", "12", "--remove-label", "pr:reviewed"],
         ["gh", "pr", "ready", "12"],
         ["gh", "pr", "ready", "12", "--undo"],
     ]
+
+
+LABEL = [
+    "gh", "label", "create", "pr:reviewed", "--color", "5319E7",
+    "--description", "PR: its current commits were reviewed; ready to merge", "--force",
+]  # fmt: skip
 
 
 def ref(n: int) -> str:
@@ -2366,3 +2375,8 @@ def test_a_bad_argument_is_refused_before_the_settings_are_read(tmp_path: Path) 
     reply = execute(["status", "abc"], tmp_path)
 
     assert reply["error"] == "usage"
+
+
+def test_the_label_workflow_removes_the_label_ready_adds() -> None:
+    workflow = (Path(__file__).parents[2] / "src/caliper/files/workflows/pr-labels.yml").read_text()
+    assert f"--remove-label {REVIEWED}" in workflow
