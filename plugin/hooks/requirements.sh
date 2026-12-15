@@ -124,7 +124,8 @@ The user was shown this note when the session started. Moving to $latest rewrite
 1. File a chore issue for it, as the repo's contracts say, and start it: caliper issue start <n> <slug>.
 2. In its worktree: uvx --from git+$SOURCE_URL@caliper--v$latest caliper repo setup
 3. Read git diff. Most files change only their first line, which names the caliper that wrote them, and the commit caliper runs at; read past those to the rest, .caliper/contracts/ above all, and the release notes ($SOURCE_URL/releases/tag/caliper--v$latest). Tell the user what the new version changes in the rules.
-4. Commit it all as chore: runs on caliper $latest, push, and open its PR as the repo's contracts say. Quote each changed rule in the PR's body: a change to .caliper/contracts/ or .claude/rules/ gets the label pr:contract-change and needs the user's approval of its wording."
+4. If the repo's CLAUDE.md imports @.caliper/CONTRACTS.md, remove that line: the plugin's hooks load the contracts.
+5. Commit it all as chore: runs on caliper $latest, push, and open its PR as the repo's contracts say. Quote each changed rule in the PR's body: a change to .caliper/contracts/ or .claude/rules/ gets the label pr:contract-change and needs the user's approval of its wording."
 fi
 printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
   "$(json "$message")" "$(json "$context")"

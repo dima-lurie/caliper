@@ -24,9 +24,17 @@ cat >/dev/null  # the hook's input, not needed
 dir=${CLAUDE_PROJECT_DIR:-$(pwd)}
 root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -f "$root/$INDEX" ] || exit 0
-for memory in CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do
-  grep -qs "^@$INDEX[[:space:]]*$" "$root/$memory" && exit 0
-done
+# A memory file that imports the index: an "@" path to it, outside a code block, read from the file's own folder.
+imports() {
+  [ -f "$1" ] && awk -v want="$2" '
+    { sub(/\r$/, "") }
+    /^[[:space:]]*(```|~~~)/ { fenced = !fenced; next }
+    !fenced { for (i = 1; i <= NF; i++) if ($i == "@" want || $i == "@./" want) found = 1 }
+    END { exit !found }
+  ' "$1"
+}
+imports "$root/CLAUDE.md" "$INDEX" || imports "$root/CLAUDE.local.md" "$INDEX" ||
+  imports "$root/.claude/CLAUDE.md" "../$INDEX" && exit 0
 base=$(dirname -- "$root/$INDEX")
 
 # The index, with each "@<path>" line replaced by that file under .caliper/ and caliper's mark lines dropped. A path

@@ -99,10 +99,9 @@ def test_control_characters_and_long_non_ascii_rules_stay_valid(repo: Path) -> N
     assert "".join(texts).count("↔") == 7000
 
 
-@pytest.mark.parametrize("memory", ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"])
+@pytest.mark.parametrize("memory", ["CLAUDE.md", "CLAUDE.local.md"])
 def test_a_repo_that_still_imports_the_index_gets_nothing(repo: Path, memory: str) -> None:
     contracts(repo, {"a.md": rule(1, 10)})
-    (repo / memory).parent.mkdir(exist_ok=True)
     (repo / memory).write_text("# rules\n@.caliper/CONTRACTS.md\n")
     assert run(repo) is None
 
@@ -117,3 +116,45 @@ def test_the_hooks_run_every_slot_for_sessions_and_subagents() -> None:
 
 def test_the_hook_is_executable() -> None:
     assert HOOK.stat().st_mode & 0o111
+
+
+@pytest.mark.parametrize(
+    ("memory", "line"),
+    [
+        ("CLAUDE.md", "  @.caliper/CONTRACTS.md  "),
+        ("CLAUDE.md", "- rules: @./.caliper/CONTRACTS.md"),
+        ("CLAUDE.md", "@.caliper/CONTRACTS.md\r"),
+        (".claude/CLAUDE.md", "@../.caliper/CONTRACTS.md"),
+    ],
+)
+def test_an_import_in_any_form_claude_code_reads_silences_the_hook(repo: Path, memory: str, line: str) -> None:
+    contracts(repo, {"a.md": rule(1, 10)})
+    (repo / memory).parent.mkdir(exist_ok=True)
+    (repo / memory).write_text(f"# rules\n{line}\n")
+    assert run(repo) is None
+
+
+@pytest.mark.parametrize(
+    ("memory", "text"),
+    [
+        (".claude/CLAUDE.md", "@.caliper/CONTRACTS.md\n"),  # read from .claude/, so it names no file
+        ("CLAUDE.md", "```\n@.caliper/CONTRACTS.md\n```\n"),  # a code block is not imported
+    ],
+)
+def test_a_line_that_imports_nothing_does_not_silence_the_hook(repo: Path, memory: str, text: str) -> None:
+    contracts(repo, {"a.md": rule(1, 10)})
+    (repo / memory).parent.mkdir(exist_ok=True)
+    (repo / memory).write_text(text)
+    assert "## E1. Rule 1" in context(run(repo))
+
+
+def test_the_contracts_caliper_ships_fit_the_slots(repo: Path) -> None:
+    shipped = Path(__file__).parents[3] / "src" / "caliper" / "files"
+    folder = repo / ".caliper" / "contracts"
+    folder.mkdir(parents=True)
+    (repo / ".caliper" / "CONTRACTS.md").write_text((shipped / "caliper" / "CONTRACTS.md").read_text())
+    for path in (shipped / "contracts").iterdir():
+        (folder / path.name).write_text(path.read_text())
+    texts = [context(r) for k in range(1, 6) if (r := run(repo, slot=k)) is not None]
+    assert 1 <= len(texts) < 5
+    assert "did not fit" not in "".join(texts)
