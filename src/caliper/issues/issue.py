@@ -33,7 +33,8 @@ from typing import Any
 
 from caliper.core import settings
 
-REVIEWED = "pr:ai-reviewed"
+REVIEWED = "pr:reviewed"
+REVIEWED_COLOR, REVIEWED_ABOUT = "5319E7", "PR: its current commits were reviewed; ready to merge"
 LABELS_WORKFLOW = "pr-labels.yml"  # removes REVIEWED when a PR gets new commits
 
 
@@ -258,6 +259,8 @@ class GitHub:
         return [r["status"] for r in runs]
 
     def set_reviewed(self, pr: int, *, reviewed: bool) -> None:
+        # The label is made first, so a repo set up before it was renamed from pr:ai-reviewed needs no step of its own.
+        self._gh("label", "create", REVIEWED, "--color", REVIEWED_COLOR, "--description", REVIEWED_ABOUT, "--force")
         self._gh("pr", "edit", str(pr), "--add-label" if reviewed else "--remove-label", REVIEWED)
 
     def set_draft(self, pr: int, *, draft: bool) -> None:
@@ -1022,7 +1025,7 @@ def set_in_review(c: ReviewContext) -> None:
     c.result["status"] = "In Review"
 
 
-# In Review means the AI review is done and the PR waits on the user (E5): it is ready and labelled.
+# In Review means the PR was reviewed and waits on the user (E5): it is ready and labelled.
 READY: list[Step[ReviewContext]] = [
     Step("the issue is open", check=issue_is_open),
     Step("no other session holds it", check=no_other_session_holds_it),

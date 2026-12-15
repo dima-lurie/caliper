@@ -181,7 +181,7 @@ def release_notes(titles: list[str], previous: str | None) -> str:
 
 
 def titles_since(repo: Repo, previous: str | None, commit: str) -> list[str]:
-    # Every PR lands on main as one squash commit whose subject is the PR's title (E6, E7).
+    # Every PR lands on main as one squash commit whose subject is the PR's title (E7).
     span = f"{previous}..{commit}" if previous else commit
     return repo.git("log", "--first-parent", "--format=%s", span).splitlines()
 

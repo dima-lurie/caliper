@@ -54,13 +54,13 @@ PRIORITIES = [
     Choice("P1", "YELLOW", "Next"),
     Choice("P2", "GRAY", "Later"),
 ]
-# Sizes are read against E9's marks for a split: about 500 lines, or more than three topics.
+# Sizes, by the lines and topics a change will touch.
 SIZES = [
     Choice("XS", "GREEN", "A few lines, one topic"),
     Choice("S", "GREEN", "Under about 100 lines"),
     Choice("M", "YELLOW", "Under about 300 lines"),
-    Choice("L", "ORANGE", "Near the split mark of about 500 lines"),
-    Choice("XL", "RED", "Past the split mark: split it before it is started"),
+    Choice("L", "ORANGE", "About 500 lines, or several topics"),
+    Choice("XL", "RED", "More than about 500 lines, or many topics"),
 ]
 STATUS = "Status"
 SELECTS = {STATUS: STATUSES, "Priority": PRIORITIES, "Size": SIZES}  # Status comes with every project
