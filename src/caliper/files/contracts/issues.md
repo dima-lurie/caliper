@@ -53,5 +53,5 @@ How work moves from an issue to a merged PR on GitHub: branches, worktrees, the 
 
 - A split issue stays open as the parent. Each piece is a sub-issue of it, filed with its form's headings (I2), in the order the pieces are built, and worked like any issue: its own branch, worktree and PR (E1, E4, E5). When and how to split is the repo's way of working.
 - `caliper issue` follows a split issue. `start` and `claim` refuse an issue that has sub-issues, and `finish` one whose sub-issues are still open. `next` steps into it and returns its first free sub-issue, by the sub-issues' own claims; when all of them are closed it passes over the issue and names `finish`. The `finish` of the last open sub-issue also closes the parent, as completed when one of its sub-issues was and as not planned otherwise, marks its claim finished, and removes its branch and worktree, unmerged commits included, naming the head it removed, and the remote one too when the two differ. It goes on up, so a phase closes the same way (I3); a parent already closed is passed through, and its branch and claim are cleaned up.
-- **Record:** caliper/issues D016, D019, R003
+- **Record:** caliper/issues D016, D019
 - **Enforced by:** the script's part — caliper's `tests/issues/test_issue.py`. Filing the pieces as sub-issues, in build order — nothing (judgement).

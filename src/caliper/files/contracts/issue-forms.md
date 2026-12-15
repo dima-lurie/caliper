@@ -17,5 +17,5 @@ Read on demand, before filing or editing an issue; extends `issues.md`. Each rul
 - An open issue without a phase is not scheduled; it joins a phase when it is planned. Chores need no phase.
 - An issue filed for a planned phase uses its form's headings (I2), gets `--parent <phase>`, is moved to its place in the order, and gets its "blocked by" links. A phase filed from the CLI uses the Phase form's headings, `### Goal` and `### Done when`, and the label `phase`.
 - The `finish` of a phase's last open sub-issue closes the phase (E9).
-- **Record:** caliper/issues D011, D012
+- **Record:** caliper/issues D011, D012, D018
 - **Enforced by:** nothing (judgement), except that an outsider's phase or claim is ignored — caliper's `tests/issues/test_issue.py`.
