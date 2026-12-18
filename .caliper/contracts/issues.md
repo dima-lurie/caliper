@@ -1,7 +1,7 @@
-<!-- caliper 0.8.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line. -->
+<!-- caliper 0.9.0 wrote this file (caliper repo setup); to keep your own copy, edit it and delete this line. -->
 # Contract: the issue flow
 
-How work moves from an issue to a merged PR on GitHub: branches, worktrees, the board, and the PR's state. Each rule: claim, why, and how it is enforced.
+How work moves from an issue to a merged PR on GitHub: branches, worktrees, the board, and the PR's state. Each rule: claim, how it is enforced, and the records that hold its reasons.
 
 ## E1. Every change starts from an issue and lands through a reviewed PR
 
@@ -9,7 +9,7 @@ How work moves from an issue to a merged PR on GitHub: branches, worktrees, the 
 - A PR that Dependabot opens is the exception: its branch is `dependabot/…`, and no issue asked for it.
 - An issue has at most one open PR at a time.
 - Nothing is committed to `main` directly.
-- **Why:** the PR review is where the user catches what agents write to the repo; every branch traces back to the issue that asked for it; two open PRs for one issue split its review and race to close it. Dependabot proposes updates on its own schedule; an issue for each would be noise.
+- **Record:** caliper/issues D001, D003, D004
 - **Departs from:** a branch prefix that names the author or the kind of work (`<name>/…`, `feature/…`) — here the branch starts with the issue number.
 - **Enforced by:** PR-only `main` — repo ruleset `protect-main`. Issue-first and one open PR — the check `issue-link` (`.github/workflows/issue-link.yml`), required by `protect-main`: a PR merges only from branch `<n>-<slug>`, linked to open issue `n`, with no other open PR linked to it. The check runs as it is on `main` (`pull_request_target`), so a PR cannot edit its own check; `.github/workflows/issue-recheck.yml` reruns it on an issue's open PRs when one of them closes or the issue closes or reopens. A branch with no PR is not caught; it cannot reach `main`. Two PRs opened within seconds of each other can both pass. `issue-link` passes a PR whose author is `dependabot[bot]`, from this repo and a `dependabot/` branch; no person can be that author. Someone with write access can still push to its branch, and the review is where that is caught.
 
@@ -18,7 +18,7 @@ How work moves from an issue to a merged PR on GitHub: branches, worktrees, the 
 - The Project is the one `[repo]` in `.caliper.toml` names, linked to the repo. File issues with `--project <its title>`; PRs are not added.
 - Its fields Status, Priority and Size with their options, its views and the order of its items are set by `caliper project sync`, which changes only what differs from what the script describes. The agent runs it after it files or closes an issue, or changes the order of sub-issues, so the order on the board is the order `next` follows (I3). What the API cannot set, a view's grouping among them, the script lists as steps in the web UI.
 - Every issue the agent files gets a Priority, `P0` (urgent: other work stops for it), `P1` (next) or `P2` (later), and a Size, `XS`, `S`, `M`, `L` or `XL`, by the lines and topics it will change. The user may change either.
-- **Why:** the issue is the frozen ask; the project holds status, priority and size, so those facts have one home. A new issue lands at the bottom of the board, and reordering sub-issues moves no row, so an order arranged by hand drifts from the build order (workbench-agents/blueprint#149). Priority and size let the board be filtered for urgent work and for small issues that can be worked in parallel, beside the one order `next` follows (the user's decision, workbench-agents/blueprint#149).
+- **Record:** caliper/issues D015, D023
 - **Enforced by:** what `sync` sets and that a repeat changes nothing — caliper's `tests/issues/test_project.py`. Filing issues on the project with a Priority and a Size, and running `sync` — nothing (judgement).
 
 ## E4. Each issue is worked in its own worktree, started and finished by `caliper issue`
@@ -36,7 +36,7 @@ How work moves from an issue to a merged PR on GitHub: branches, worktrees, the 
 - Each worktree has its own `.venv`: the first `uv run` of the project's tools there creates it (in practice the pre-commit hook's), and `finish` removes it with the worktree.
 - GitHub deletes the remote branch on merge (repo setting); the project moves closed issues to Done.
 - A `caliper issue` or `caliper project` command that GitHub turns down for its rate limit refuses with `rate_limited`, and its hint says when to rerun: when the spent budget resets, or in a minute for a secondary limit. It does not retry. Moving an issue on the board reads only that issue's items, never the whole board.
-- **Why:** each issue's work is isolated, and a finished issue leaves no stale branch, worktree or card behind. Two sessions on one issue repeat or overwrite each other's work, and a claim says whom to ask. A session that exited can still be resumed, so it is not abandoned; the state says what the script can see, and the user decides what to do with a claim that is not theirs (workbench-agents/blueprint#98). The pre-commit hook and `.githooks/pytest` run `uv run --locked`, which syncs the `.venv` to the worktree's `uv.lock`, so worktrees sharing one `.venv` with different locks would swap tool versions under each other. GitHub gives a user 5,000 GraphQL points an hour, shared by every session and tool, and prices gh's list of a board's items at hundreds of points a call; it may block a client that keeps sending while limited.
+- **Record:** caliper/issues D005–D010, D018–D022, D024, D027
 - **Departs from:** worktrees beside the main checkout — here grouped under `../<repo>-worktrees/`; a progress file kept in the worktree — the issue and PR track progress; asking before anything is pushed or deleted on GitHub — `start` and `finish` delete the remote branches of closed or merged PRs; worktrees that share the main checkout's `.venv` through a symlink — here each worktree has its own.
 - **Enforced by:** nothing (judgement) for using the script, and for running `claim` only with the user's go-ahead. `start` refuses an issue held by another session, and `claim` an active holder without `--force` — caliper's `tests/issues/test_issue.py`, with the states and the refusal of files it cannot read. The script deletes nothing unless every branch matches the head its merged or closed PR recorded and every worktree it would remove is clean; the branch of an issue with sub-issues needs no PR (E9). `finish` removing a worktree with its ignored `.venv` — caliper's `tests/issues/test_issue.py`. Ignoring an outsider's claim comment — caliper's `tests/issues/test_issue.py`. The `rate_limited` refusal, and a status move reading only the issue's items — caliper's `tests/issues/test_issue.py` and `tests/issues/test_project.py`. `list` reading every claim in one query — caliper's `tests/issues/test_issue.py`. Each worktree having its own `.venv`, rather than a symlink — nothing (judgement).
 
@@ -47,12 +47,12 @@ How work moves from an issue to a merged PR on GitHub: branches, worktrees, the 
 - `ready` creates the label `pr:reviewed` when the repo lacks it. New commits (a push, or a reopen) remove `pr:reviewed`, and `pr:ai-reviewed`, its name before caliper 0.8.0, so the label always means the PR's current commits were reviewed. When the next review is done, or none is needed, the agent re-adds it with `ready`, which refuses until that push's run of `pr-labels.yml` has finished, because the run would remove the label again.
 - A PR that edits caliper's contracts in `.caliper/contracts/` or their index `.caliper/CONTRACTS.md`, or the rules in `.claude/rules/`, gets `pr:contract-change`: its wording needs the user's approval. A repo's rules kept anywhere else get no label.
 - PR labels start with `pr:`; issue labels are the form labels (I2). Dependabot's PRs get `pr:dependencies`, in place of the labels it would add on its own.
-- **Why:** the user sees at a glance which PRs wait on them, and a draft cannot be merged, so a PR does not merge before its review fixes land (#8 did).
+- **Record:** caliper/issues D013, D014, D025, D026
 - **Enforced by:** GitHub refuses to merge a draft. `.github/workflows/pr-labels.yml` sets `pr:contract-change` and removes `pr:reviewed` on new commits. `ready` refusing while that run is unfinished, and the issue moving with its PR — caliper's `tests/issues/test_issue.py`. Marking ready only after the review, using `ready` and `draft` in place of `gh pr ready`, and re-adding `pr:reviewed` — nothing (judgement).
 
 ## E9. A split issue is a parent with sub-issues, which `caliper issue` follows
 
 - A split issue stays open as the parent. Each piece is a sub-issue of it, filed with its form's headings (I2), in the order the pieces are built, and worked like any issue: its own branch, worktree and PR (E1, E4, E5). When and how to split is the repo's way of working.
 - `caliper issue` follows a split issue. `start` and `claim` refuse an issue that has sub-issues, and `finish` one whose sub-issues are still open. `next` steps into it and returns its first free sub-issue, by the sub-issues' own claims; when all of them are closed it passes over the issue and names `finish`. The `finish` of the last open sub-issue also closes the parent, as completed when one of its sub-issues was and as not planned otherwise, marks its claim finished, and removes its branch and worktree, unmerged commits included, naming the head it removed, and the remote one too when the two differ. It goes on up, so a phase closes the same way (I3); a parent already closed is passed through, and its branch and claim are cleaned up.
-- **Why:** sub-issues keep E1's one open PR per issue. GitHub links a PR to an issue only when it targets `main`, so a stack of open PRs for one issue could be neither linked nor checked. GitHub does not close a parent with its sub-issues, so `finish` does.
+- **Record:** caliper/issues D016, D019
 - **Enforced by:** the script's part — caliper's `tests/issues/test_issue.py`. Filing the pieces as sub-issues, in build order — nothing (judgement).

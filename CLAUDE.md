@@ -14,6 +14,4 @@ caliper's own rules are in `.claude/rules/code.md`, which Claude Code loads by i
 
 The way-of-working rules, how the agent decides with the user, reviews and splits work, come from level (https://github.com/workbench-agents/level): `level repo setup` writes them into `.level/`, pinned in `.level.toml`, and level's plugin loads them into every session and subagent.
 
-The rules caliper ships, which `caliper repo setup` writes into `.caliper/contracts/` as in any repo, loaded through their index:
-
-@.caliper/CONTRACTS.md
+The rules caliper ships, which `caliper repo setup` writes into `.caliper/contracts/` as in any repo, are loaded by the caliper plugin into every session and subagent, through their index `.caliper/CONTRACTS.md`.
